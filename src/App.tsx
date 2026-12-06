@@ -100,9 +100,9 @@ export function App() {
 
   if (restoring) {
     return (
-      <div className="min-h-screen salon-bg text-[#F5F1EA] flex flex-col items-center justify-center gap-3 p-4">
-        <Loader2 className="w-7 h-7 animate-spin text-[#D4A359]" />
-        <p className="text-sm text-[#B6AEA3]">Đang khôi phục phiên chơi...</p>
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center gap-3 p-4">
+        <Loader2 className="w-7 h-7 animate-spin text-blue-500" />
+        <p className="text-sm text-slate-400">Đang khôi phục phiên chơi...</p>
       </div>
     );
   }

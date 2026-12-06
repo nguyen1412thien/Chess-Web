@@ -284,29 +284,29 @@ export const GameRoom: React.FC<GameRoomProps> = ({
       <div
         className={`flex items-center justify-between gap-2.5 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border transition ${
           isActiveTurn
-            ? 'bg-stone-800/95 border-emerald-500/60 shadow-md shadow-emerald-950/30'
-            : 'bg-stone-900/90 border-stone-800'
+            ? 'bg-[#24211E] border-[#D4A359]/65 shadow-[0_6px_20px_rgba(212,163,89,0.12)]'
+            : 'bg-[#191715]/95 border-[#312D28]'
         }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <span
             className={`w-4 h-4 rounded-full border shrink-0 ${
-              isWhite ? 'bg-stone-100 border-stone-400' : 'bg-stone-900 border-stone-500'
+              isWhite ? 'bg-[#F5F1EA] border-[#B6AEA3]' : 'bg-[#141210] border-[#7E766C]'
             }`}
           />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="font-semibold text-sm text-stone-100 truncate">
+              <span className="font-semibold text-sm text-[#F5F1EA] truncate">
                 {name ?? 'Đang chờ đối thủ...'}
               </span>
               {isLocal && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium shrink-0">
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#D4A359]/18 text-[#F2D199] border border-[#D4A359]/30 font-medium shrink-0">
                   Bạn ({sideLabel(side)})
                 </span>
               )}
             </div>
             {isActiveTurn && moveClock !== null && (
-              <div className="text-[11px] text-amber-300 font-mono">
+              <div className="text-[11px] text-[#D4A359] font-mono">
                 Nước đi: {Math.ceil(moveClock)}s
               </div>
             )}
@@ -317,9 +317,9 @@ export const GameRoom: React.FC<GameRoomProps> = ({
           className={`px-3 py-1 rounded-lg font-mono text-base sm:text-lg font-bold tracking-tight shrink-0 ${
             isActiveTurn
               ? isLowTime
-                ? 'bg-red-600/25 text-red-300 border border-red-500/50'
-                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-              : 'bg-stone-950 text-stone-300 border border-stone-800'
+                ? 'bg-[#D95F59]/20 text-[#F4A6A2] border border-[#D95F59]/50'
+                : 'bg-[#D4A359]/20 text-[#F2D199] border border-[#D4A359]/45'
+              : 'bg-[#0F0E0D] text-[#B6AEA3] border border-[#312D28]'
           }`}
         >
           {formatSeconds(clockSeconds)}
@@ -332,7 +332,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
     if (status === 'connected') {
       return (
         <span
-          className="inline-flex items-center gap-1.5 text-xs px-2 sm:px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+          className="inline-flex items-center gap-1.5 text-xs px-2 sm:px-2.5 py-1 rounded-full bg-[#6BA583]/15 text-[#9AD0AF] border border-[#6BA583]/30"
           title="Đã kết nối"
         >
           <Wifi className="w-3.5 h-3.5" />
@@ -343,7 +343,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
     if (status === 'connecting' || status === 'reconnecting') {
       return (
         <span
-          className="inline-flex items-center gap-1.5 text-xs px-2 sm:px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30"
+          className="inline-flex items-center gap-1.5 text-xs px-2 sm:px-2.5 py-1 rounded-full bg-[#D4A359]/15 text-[#F2D199] border border-[#D4A359]/30"
           title={status === 'reconnecting' ? 'Đang kết nối lại...' : 'Đang kết nối...'}
         >
           <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -355,7 +355,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
     }
     return (
       <span
-        className="inline-flex items-center gap-1.5 text-xs px-2 sm:px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 border border-red-500/30"
+        className="inline-flex items-center gap-1.5 text-xs px-2 sm:px-2.5 py-1 rounded-full bg-[#D95F59]/15 text-[#F4A6A2] border border-[#D95F59]/30"
         title="Mất kết nối"
       >
         <WifiOff className="w-3.5 h-3.5" />
@@ -367,42 +367,42 @@ export const GameRoom: React.FC<GameRoomProps> = ({
   const outcomeInfo = room.outcome ? formatOutcome(room.outcome, localSide) : null;
 
   return (
-    <div className="min-h-screen bg-stone-950 text-stone-100 flex flex-col">
+    <div className="min-h-screen salon-bg text-[#F5F1EA] flex flex-col">
       {/* Top Info Bar */}
-      <header className="border-b border-stone-800/80 bg-stone-900/70 backdrop-blur-xs sticky top-0 z-30">
+      <header className="border-b border-[#312D28] bg-[#141210]/90 backdrop-blur-md sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-2.5 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-2">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <button
               type="button"
               onClick={() => copyToClipboard('code')}
-              className="flex items-center gap-1.5 bg-stone-950 border border-stone-700/80 hover:border-emerald-500/60 rounded-lg px-2 sm:px-2.5 py-1 cursor-pointer transition"
+              className="flex items-center gap-1.5 bg-[#0F0E0D] border border-[#312D28] hover:border-[#D4A359]/60 rounded-lg px-2 sm:px-2.5 py-1 cursor-pointer transition"
               title="Nhấn để sao chép mã phòng"
             >
-              <span className="hidden sm:inline text-xs text-stone-400">Phòng:</span>
-              <span className="font-mono font-bold text-xs sm:text-sm tracking-widest text-emerald-400">
+              <span className="hidden sm:inline text-xs text-[#B6AEA3]">Phòng:</span>
+              <span className="font-mono font-bold text-xs sm:text-sm tracking-widest text-[#D4A359]">
                 {room.code}
               </span>
               {copiedType === 'code' ? (
-                <Check className="w-3 h-3 text-emerald-400" />
+                <Check className="w-3 h-3 text-[#6BA583]" />
               ) : (
-                <Copy className="w-3 h-3 text-stone-400" />
+                <Copy className="w-3 h-3 text-[#B6AEA3]" />
               )}
             </button>
 
             <button
               type="button"
               onClick={() => copyToClipboard('link')}
-              className="inline-flex items-center gap-1 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg bg-[#24211E] hover:bg-[#312D28] text-[#F5F1EA] transition cursor-pointer"
               title="Sao chép link mời"
             >
               {copiedType === 'link' ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <Check className="w-3.5 h-3.5 text-[#6BA583]" />
                   <span className="hidden sm:inline">Đã chép link</span>
                 </>
               ) : (
                 <>
-                  <Link2 className="w-3.5 h-3.5" />
+                  <Link2 className="w-3.5 h-3.5 text-[#D4A359]" />
                   <span className="hidden sm:inline">Copy link mời</span>
                   <span className="sm:hidden">Link</span>
                 </>
@@ -416,17 +416,17 @@ export const GameRoom: React.FC<GameRoomProps> = ({
             <button
               type="button"
               onClick={() => setBoardOrientation((o) => (o === 'white' ? 'black' : 'white'))}
-              className="inline-flex items-center gap-1 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg bg-[#24211E] hover:bg-[#312D28] text-[#F5F1EA] transition cursor-pointer"
               title="Xoay bàn cờ"
             >
-              <ArrowUpDown className="w-3.5 h-3.5" />
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#D4A359]" />
               <span className="hidden sm:inline">Xoay bàn</span>
             </button>
 
             <button
               type="button"
               onClick={onLeaveRoom}
-              className="inline-flex items-center gap-1 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-red-900/60 text-stone-200 hover:text-red-200 border border-transparent hover:border-red-700/60 transition cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg bg-[#24211E] hover:bg-[#D95F59]/20 text-[#F5F1EA] hover:text-[#F4A6A2] border border-transparent hover:border-[#D95F59]/40 transition cursor-pointer"
               title="Rời phòng"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -441,17 +441,17 @@ export const GameRoom: React.FC<GameRoomProps> = ({
         {/* Left Column: Board + Player Bars */}
         <div className="w-full max-w-[560px] mx-auto space-y-2">
           {wsError && (
-            <div className="bg-red-950/60 border border-red-700/70 text-red-200 text-xs sm:text-sm px-3.5 py-2 rounded-xl">
+            <div className="bg-[#D95F59]/15 border border-[#D95F59]/45 text-[#F4A6A2] text-xs sm:text-sm px-3.5 py-2 rounded-xl">
               {wsError}
             </div>
           )}
 
           {room.status === 'waiting' && (
-            <div className="bg-sky-950/40 border border-sky-700/50 text-sky-200 text-xs sm:text-sm px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2">
+            <div className="bg-[#D4A359]/12 border border-[#D4A359]/35 text-[#F2D199] text-xs sm:text-sm px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2">
               <span>
                 Đang chờ đối thủ vào phòng <strong className="font-mono">{room.code}</strong>...
               </span>
-              <span className="text-[11px] text-sky-300/80 shrink-0">Chess-iOS / Web</span>
+              <span className="text-[11px] text-[#D4A359] shrink-0">Chess-iOS / Web</span>
             </div>
           )}
 
@@ -474,19 +474,19 @@ export const GameRoom: React.FC<GameRoomProps> = ({
           {/* Game Controls & Finished Banner */}
           {room.status === 'playing' && (
             <div className="flex items-center justify-between pt-1">
-              <div className="text-xs text-stone-400">
+              <div className="text-xs text-[#B6AEA3]">
                 Lượt đi:{' '}
-                <strong className={room.turn === localSide ? 'text-emerald-400' : 'text-stone-200'}>
+                <strong className={room.turn === localSide ? 'text-[#D4A359]' : 'text-[#F5F1EA]'}>
                   {sideLabel(room.turn)}
                   {room.turn === localSide ? ' (Lượt của bạn)' : ''}
                 </strong>
-                {room.inCheck && <span className="ml-2 text-red-400 font-semibold">• Chiếu!</span>}
+                {room.inCheck && <span className="ml-2 text-[#D95F59] font-semibold">• Chiếu!</span>}
               </div>
 
               <button
                 type="button"
                 onClick={() => setShowResignConfirm(true)}
-                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-red-950/70 text-stone-300 hover:text-red-300 border border-stone-700 hover:border-red-700/60 transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-[#191715] hover:bg-[#D95F59]/15 text-[#B6AEA3] hover:text-[#F4A6A2] border border-[#312D28] hover:border-[#D95F59]/45 transition cursor-pointer"
               >
                 <Flag className="w-3.5 h-3.5" />
                 <span>Xin thua</span>
@@ -498,34 +498,34 @@ export const GameRoom: React.FC<GameRoomProps> = ({
             <div
               className={`rounded-2xl p-4 border space-y-3 ${
                 outcomeInfo.tone === 'win'
-                  ? 'bg-emerald-950/40 border-emerald-700/60'
+                  ? 'bg-[#6BA583]/12 border-[#6BA583]/40'
                   : outcomeInfo.tone === 'loss'
-                    ? 'bg-red-950/40 border-red-700/60'
-                    : 'bg-stone-900 border-stone-700'
+                    ? 'bg-[#D95F59]/12 border-[#D95F59]/40'
+                    : 'bg-[#191715] border-[#312D28]'
               }`}
             >
               <div>
-                <h3 className="text-base font-bold text-stone-100">{outcomeInfo.title}</h3>
-                <p className="text-xs text-stone-300 mt-0.5">{outcomeInfo.reason}</p>
+                <h3 className="text-base font-bold text-[#F5F1EA]">{outcomeInfo.title}</h3>
+                <p className="text-xs text-[#B6AEA3] mt-0.5">{outcomeInfo.reason}</p>
               </div>
 
               {room.supportsRematch && (
-                <div className="pt-2 border-t border-stone-700/60">
+                <div className="pt-2 border-t border-[#312D28]">
                   {room.rematchOffer === null && (
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <label className="inline-flex items-center gap-2 text-xs text-stone-300 cursor-pointer select-none">
+                      <label className="inline-flex items-center gap-2 text-xs text-[#B6AEA3] cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={swapSides}
                           onChange={(e) => setSwapSides(e.target.checked)}
-                          className="rounded border-stone-600 bg-stone-950 text-emerald-500 focus:ring-emerald-500"
+                          className="rounded border-[#312D28] bg-[#0F0E0D] accent-[#D4A359]"
                         />
                         <span>Đổi màu quân ván mới</span>
                       </label>
                       <button
                         type="button"
                         onClick={() => handleRematchAction('offer')}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D4A359] hover:bg-[#E2B56E] text-[#14110D] text-xs font-semibold transition cursor-pointer"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                         <span>Đấu lại</span>
@@ -534,8 +534,8 @@ export const GameRoom: React.FC<GameRoomProps> = ({
                   )}
 
                   {room.rematchOffer && room.rematchOffer.fromSide === localSide && (
-                    <div className="text-xs text-amber-300 flex items-center gap-2">
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <div className="text-xs text-[#F2D199] flex items-center gap-2">
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#D4A359]" />
                       <span>
                         Đã gửi lời mời đấu lại
                         {room.rematchOffer.swapSides ? ' (đổi màu quân)' : ''} — đang chờ đối thủ...
@@ -545,7 +545,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
 
                   {room.rematchOffer && room.rematchOffer.fromSide !== localSide && (
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs text-stone-200 font-medium">
+                      <span className="text-xs text-[#F5F1EA] font-medium">
                         Đối thủ mời đấu lại
                         {room.rematchOffer.swapSides ? ' (Đổi màu quân)' : ''}
                       </span>
@@ -553,14 +553,14 @@ export const GameRoom: React.FC<GameRoomProps> = ({
                         <button
                           type="button"
                           onClick={() => handleRematchAction('decline')}
-                          className="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-medium transition cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-[#24211E] hover:bg-[#312D28] text-[#F5F1EA] text-xs font-medium transition cursor-pointer"
                         >
                           Từ chối
                         </button>
                         <button
                           type="button"
                           onClick={() => handleRematchAction('accept')}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-[#D4A359] hover:bg-[#E2B56E] text-[#14110D] text-xs font-semibold transition cursor-pointer"
                         >
                           Chấp nhận
                         </button>
@@ -574,16 +574,16 @@ export const GameRoom: React.FC<GameRoomProps> = ({
         </div>
 
         {/* Right Column: Moves + Chat */}
-        <div className="bg-stone-900/90 border border-stone-800 rounded-2xl overflow-hidden shadow-xl flex flex-col h-[310px] sm:h-[380px] lg:h-[620px]">
+        <div className="bg-[#191715]/95 border border-[#312D28] rounded-2xl overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,0.45)] flex flex-col h-[310px] sm:h-[380px] lg:h-[620px]">
           {/* Mobile Tab Switcher */}
-          <div className="grid grid-cols-2 border-b border-stone-800 lg:hidden">
+          <div className="grid grid-cols-2 border-b border-[#312D28] lg:hidden">
             <button
               type="button"
               onClick={() => setMobileTab('moves')}
               className={`py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition cursor-pointer ${
                 mobileTab === 'moves'
-                  ? 'border-emerald-500 text-emerald-400 bg-stone-800/40'
-                  : 'border-transparent text-stone-400'
+                  ? 'border-[#D4A359] text-[#D4A359] bg-[#24211E]/50'
+                  : 'border-transparent text-[#B6AEA3]'
               }`}
             >
               <ScrollText className="w-3.5 h-3.5" />
@@ -594,14 +594,14 @@ export const GameRoom: React.FC<GameRoomProps> = ({
               onClick={() => setMobileTab('chat')}
               className={`py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition cursor-pointer ${
                 mobileTab === 'chat'
-                  ? 'border-emerald-500 text-emerald-400 bg-stone-800/40'
-                  : 'border-transparent text-stone-400'
+                  ? 'border-[#D4A359] text-[#D4A359] bg-[#24211E]/50'
+                  : 'border-transparent text-[#B6AEA3]'
               }`}
             >
               <MessageSquare className="w-3.5 h-3.5" />
               <span>Chat</span>
               {unreadChatCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-emerald-500 text-stone-950 text-[10px] font-bold">
+                <span className="px-1.5 py-0.2 rounded-full bg-[#D4A359] text-[#14110D] text-[10px] font-bold">
                   {unreadChatCount}
                 </span>
               )}
@@ -610,21 +610,21 @@ export const GameRoom: React.FC<GameRoomProps> = ({
 
           {/* Desktop split: top Moves, bottom Chat */}
           <div
-            className={`flex-col border-b border-stone-800 lg:h-[44%] ${
+            className={`flex-col border-b border-[#312D28] lg:h-[44%] ${
               mobileTab === 'moves' ? 'flex flex-1 lg:flex-none' : 'hidden lg:flex'
             }`}
           >
-            <div className="hidden lg:flex items-center justify-between px-4 py-2.5 border-b border-stone-800/80 bg-stone-900">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-300">
-                <ScrollText className="w-3.5 h-3.5 text-emerald-400" />
+            <div className="hidden lg:flex items-center justify-between px-4 py-2.5 border-b border-[#312D28] bg-[#141210]">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F5F1EA]">
+                <ScrollText className="w-3.5 h-3.5 text-[#D4A359]" />
                 <span>Lịch sử nước đi</span>
               </div>
-              <span className="text-[11px] text-stone-500">{room.moves.length} nước</span>
+              <span className="text-[11px] text-[#7E766C]">{room.moves.length} nước</span>
             </div>
 
             <div className="flex-1 overflow-y-auto px-3 py-2">
               {movePairs.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-xs text-stone-500">
+                <div className="h-full flex items-center justify-center text-xs text-[#7E766C]">
                   Chưa có nước đi nào.
                 </div>
               ) : (
@@ -632,11 +632,11 @@ export const GameRoom: React.FC<GameRoomProps> = ({
                   {movePairs.map((pair) => (
                     <div
                       key={pair.num}
-                      className="grid grid-cols-[40px_1fr_1fr] items-center px-2 py-1 rounded hover:bg-stone-800/50"
+                      className="grid grid-cols-[40px_1fr_1fr] items-center px-2 py-1 rounded hover:bg-[#24211E]"
                     >
-                      <span className="text-stone-500 text-xs">{pair.num}.</span>
-                      <span className="text-stone-100">{pair.white ?? ''}</span>
-                      <span className="text-stone-300">{pair.black ?? ''}</span>
+                      <span className="text-[#7E766C] text-xs">{pair.num}.</span>
+                      <span className="text-[#F5F1EA]">{pair.white ?? ''}</span>
+                      <span className="text-[#B6AEA3]">{pair.black ?? ''}</span>
                     </div>
                   ))}
                   <div ref={movesEndRef} />
@@ -650,9 +650,9 @@ export const GameRoom: React.FC<GameRoomProps> = ({
               mobileTab === 'chat' ? 'flex' : 'hidden lg:flex'
             }`}
           >
-            <div className="hidden lg:flex items-center gap-1.5 px-4 py-2.5 border-b border-stone-800/80 bg-stone-900">
-              <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="text-xs font-semibold text-stone-300">Chat trong phòng</span>
+            <div className="hidden lg:flex items-center gap-1.5 px-4 py-2.5 border-b border-[#312D28] bg-[#141210]">
+              <MessageSquare className="w-3.5 h-3.5 text-[#D4A359]" />
+              <span className="text-xs font-semibold text-[#F5F1EA]">Chat trong phòng</span>
             </div>
             <div className="flex-1 min-h-0">
               <ChatPanel
@@ -668,10 +668,10 @@ export const GameRoom: React.FC<GameRoomProps> = ({
 
       {/* Resign Confirmation Modal */}
       {showResignConfirm && (
-        <div className="fixed inset-0 z-50 bg-stone-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-stone-900 border border-stone-700 rounded-2xl p-5 max-w-sm w-full shadow-2xl space-y-4">
-            <h3 className="text-base font-bold text-stone-100">Xác nhận xin thua?</h3>
-            <p className="text-sm text-stone-300">
+        <div className="fixed inset-0 z-50 bg-[#0F0E0D]/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#191715] border border-[#312D28] rounded-2xl p-5 max-w-sm w-full shadow-2xl space-y-4">
+            <h3 className="text-base font-bold text-[#F5F1EA]">Xác nhận xin thua?</h3>
+            <p className="text-sm text-[#B6AEA3]">
               Bạn có chắc chắn muốn xin thua ván đấu này không? Đối thủ sẽ được tính thắng ngay lập
               tức.
             </p>
@@ -679,14 +679,14 @@ export const GameRoom: React.FC<GameRoomProps> = ({
               <button
                 type="button"
                 onClick={() => setShowResignConfirm(false)}
-                className="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-medium cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#24211E] hover:bg-[#312D28] text-[#F5F1EA] text-xs font-medium cursor-pointer"
               >
                 Hủy
               </button>
               <button
                 type="button"
                 onClick={handleResign}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#D95F59] hover:bg-[#E2736D] text-white text-xs font-semibold cursor-pointer"
               >
                 Đồng ý xin thua
               </button>

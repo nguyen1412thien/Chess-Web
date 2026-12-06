@@ -1,9 +1,25 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
 @layer base {
   html,
   body {
     height: 100%;
     overscroll-behavior-y: contain;
+    font-family: var(--font-sans);
+    background-color: #0f0e0d;
+    color: #f5f1ea;
   }
+}
+
+.salon-bg {
+  background-color: #0f0e0d;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(212, 163, 89, 0.11), transparent 70%),
+    radial-gradient(circle at 85% 90%, rgba(181, 136, 99, 0.06), transparent 45%);
 }

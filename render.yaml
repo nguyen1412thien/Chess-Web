@@ -2,7 +2,6 @@ services:
   - type: web
     name: chess-web
     runtime: static
-    region: singapore
     buildCommand: npm install && npm run build
     staticPublishPath: dist
     autoDeploy: true

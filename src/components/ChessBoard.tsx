@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, type Square } from 'chess.js';
 import type { Side } from '../types/chess';
 import { ChessPiece, type PieceCode } from './ChessPiece';
@@ -40,10 +40,18 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   const [dragState, setDragState] = useState<{
     from: Square;
     piece: PieceCode;
+    startX: number;
+    startY: number;
     x: number;
     y: number;
     moved: boolean;
+    wasAlreadySelected: boolean;
   } | null>(null);
+
+  useEffect(() => {
+    setSelectedSquare(null);
+    setDragState(null);
+  }, [fen, canMove]);
 
   const chess = useMemo(() => {
     const c = new Chess();
@@ -135,60 +143,53 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
     return `${file}${rank}` as Square;
   };
 
-  const handleSquareClick = (sq: Square) => {
-    if (!canMove || pendingPromotion) return;
-
-    if (selectedSquare) {
-      if (selectedSquare === sq) {
-        setSelectedSquare(null);
-        return;
-      }
-      if (legalMovesFromSelected.has(sq)) {
-        tryExecuteMove(selectedSquare, sq);
-        return;
-      }
-    }
-
-    const piece = getPieceAtSquare(sq);
-    if (piece && localColorChar && piece[0] === localColorChar) {
-      setSelectedSquare(sq);
-    } else {
-      setSelectedSquare(null);
-    }
-  };
-
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>, sq: Square) => {
     if (!canMove || pendingPromotion) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
 
-    const piece = getPieceAtSquare(sq);
-    if (!piece || !localColorChar || piece[0] !== localColorChar) {
+    // 1. If a piece is already selected and user clicks/taps a legal target square -> move immediately
+    if (selectedSquare && selectedSquare !== sq && legalMovesFromSelected.has(sq)) {
+      tryExecuteMove(selectedSquare, sq);
       return;
     }
 
-    // Select square immediately so legal moves highlight
-    setSelectedSquare(sq);
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setDragState({
-      from: sq,
-      piece,
-      x: e.clientX,
-      y: e.clientY,
-      moved: false,
-    });
+    // 2. If user presses on one of their own pieces -> select + prepare drag
+    const piece = getPieceAtSquare(sq);
+    if (piece && localColorChar && piece[0] === localColorChar) {
+      const wasAlreadySelected = selectedSquare === sq;
+      setSelectedSquare(sq);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture is unavailable
+      }
+      setDragState({
+        from: sq,
+        piece,
+        startX: e.clientX,
+        startY: e.clientY,
+        x: e.clientX,
+        y: e.clientY,
+        moved: false,
+        wasAlreadySelected,
+      });
+      return;
+    }
+
+    // 3. Otherwise clear selection
+    setSelectedSquare(null);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragState) return;
-    const dx = Math.abs(e.clientX - dragState.x);
-    const dy = Math.abs(e.clientY - dragState.y);
+    const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
     setDragState((prev) =>
       prev
         ? {
             ...prev,
             x: e.clientX,
             y: e.clientY,
-            moved: prev.moved || dx > 4 || dy > 4,
+            moved: prev.moved || dist > 8,
           }
         : null,
     );
@@ -196,12 +197,29 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragState) return;
-    const targetSq = squareFromPointer(e.clientX, e.clientY);
-    const { from, moved } = dragState;
+    const current = dragState;
     setDragState(null);
 
-    if (moved && targetSq && targetSq !== from) {
-      tryExecuteMove(from, targetSq);
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore
+    }
+
+    const targetSq = squareFromPointer(e.clientX, e.clientY);
+
+    if (current.moved) {
+      if (targetSq && targetSq !== current.from) {
+        tryExecuteMove(current.from, targetSq);
+      }
+      return;
+    }
+
+    // Clean click / tap without dragging
+    if (current.wasAlreadySelected) {
+      setSelectedSquare(null);
     }
   };
 
@@ -246,7 +264,6 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
             return (
               <div
                 key={sq}
-                onClick={() => handleSquareClick(sq)}
                 onPointerDown={(e) => handlePointerDown(e, sq)}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}

@@ -33,9 +33,9 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
 
   return (
     <div className="flex flex-col h-full min-h-[260px]">
-      <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2">
+      <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2 bg-white">
         {messages.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-center text-xs text-slate-500 py-8">
+          <div className="h-full flex items-center justify-center text-center text-xs text-slate-400 py-8">
             Chưa có tin nhắn nào. Hãy gửi lời chào tới đối thủ!
           </div>
         ) : (
@@ -51,21 +51,21 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                     className={`w-2 h-2 rounded-full border ${
                       msg.senderSide === 'white'
                         ? 'bg-white border-slate-400'
-                        : 'bg-slate-800 border-slate-500'
+                        : 'bg-slate-800 border-slate-800'
                     }`}
                   />
-                  <span className="text-[11px] font-medium text-slate-400">
+                  <span className="text-[11px] font-medium text-slate-500">
                     {msg.senderName}
                   </span>
-                  <span className="text-[10px] text-slate-500">
+                  <span className="text-[10px] text-slate-400">
                     {formatClockTime(msg.timestampMs)}
                   </span>
                 </div>
                 <div
                   className={`max-w-[85%] rounded-2xl px-3 py-1.5 text-sm break-words ${
                     isMine
-                      ? 'bg-blue-600 text-white rounded-tr-xs'
-                      : 'bg-slate-800 text-slate-100 rounded-tl-xs border border-slate-700'
+                      ? 'bg-[#007AFF] text-white rounded-tr-xs'
+                      : 'bg-slate-100 text-slate-800 rounded-tl-xs border border-slate-200'
                   }`}
                 >
                   {msg.text}
@@ -79,7 +79,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
 
       <form
         onSubmit={handleSubmit}
-        className="border-t border-slate-800 p-2.5 flex items-center gap-2 bg-slate-900/70"
+        className="border-t border-slate-200 p-2.5 flex items-center gap-2 bg-slate-50"
       >
         <input
           type="text"
@@ -88,13 +88,13 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           maxLength={500}
           disabled={disabled}
           placeholder={disabled ? 'Đang chờ kết nối...' : 'Nhắn tin cho đối thủ...'}
-          className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 disabled:opacity-50"
+          className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#007AFF] disabled:opacity-50"
         />
         <button
           type="submit"
           disabled={disabled || !draft.trim()}
           aria-label="Gửi tin nhắn"
-          className="p-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 disabled:text-slate-500 text-white transition cursor-pointer disabled:cursor-not-allowed"
+          className="p-2.5 rounded-xl bg-[#007AFF] hover:bg-[#0062CC] disabled:bg-slate-200 disabled:text-slate-400 text-white transition cursor-pointer disabled:cursor-not-allowed"
         >
           <Send className="w-4 h-4" />
         </button>

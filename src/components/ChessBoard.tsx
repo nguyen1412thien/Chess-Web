@@ -218,7 +218,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
     <div className="relative w-full aspect-square select-none touch-none">
       <div
         ref={boardRef}
-        className="grid grid-cols-8 grid-rows-8 w-full h-full rounded-xl overflow-hidden shadow-2xl border border-slate-700"
+        className="grid grid-cols-8 grid-rows-8 w-full h-full rounded-xl overflow-hidden shadow-[0_8px_30px_rgba(15,23,42,0.08)] border border-slate-300"
       >
         {displayRanks.map((rank, rIdx) =>
           displayFiles.map((file, fIdx) => {
@@ -233,15 +233,15 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
             const legalInfo = legalMovesFromSelected.get(sq);
             const isDraggingSource = dragState?.moved && dragState.from === sq;
 
-            let bgClass = isLight ? 'bg-[#E2E8F0]' : 'bg-[#5B82A6]';
+            let bgClass = isLight ? 'bg-[#F4F6F9]' : 'bg-[#CBD5E1]';
             if (isLastMove) {
-              bgClass = isLight ? 'bg-[#BAE6FD]' : 'bg-[#3B82F6]';
+              bgClass = isLight ? 'bg-[#DBEAFE]' : 'bg-[#93C5FD]';
             }
             if (isSelected) {
-              bgClass = isLight ? 'bg-[#93C5FD]' : 'bg-[#2563EB]';
+              bgClass = isLight ? 'bg-[#BFDBFE]' : 'bg-[#60A5FA]';
             }
 
-            const coordColor = isLight ? 'text-[#476B8C]' : 'text-[#E2E8F0]';
+            const coordColor = isLight ? 'text-slate-400' : 'text-slate-600';
 
             return (
               <div
@@ -324,9 +324,9 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
 
       {/* Promotion Modal */}
       {pendingPromotion && (
-        <div className="absolute inset-0 z-40 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center rounded-xl p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl p-4 shadow-2xl max-w-xs w-full text-center">
-            <h3 className="text-sm font-semibold text-slate-100 mb-3">Chọn quân phong cấp</h3>
+        <div className="absolute inset-0 z-40 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center rounded-xl p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xl max-w-xs w-full text-center">
+            <h3 className="text-sm font-semibold text-slate-900 mb-3">Chọn quân phong cấp</h3>
             <div className="grid grid-cols-4 gap-2">
               {PROMOTION_LABELS.map(({ code, label }) => {
                 const pieceCode = `${promoColorChar}${code.toUpperCase()}` as PieceCode;
@@ -335,12 +335,12 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
                     key={code}
                     type="button"
                     onClick={() => handlePromotionSelect(code)}
-                    className="flex flex-col items-center gap-1 p-2 rounded-xl bg-slate-800 hover:bg-blue-600/25 border border-slate-700 hover:border-blue-500 transition cursor-pointer"
+                    className="flex flex-col items-center gap-1 p-2 rounded-xl bg-slate-50 hover:bg-[#007AFF]/10 border border-slate-200 hover:border-[#007AFF] transition cursor-pointer"
                   >
                     <div className="w-11 h-11">
                       <ChessPiece piece={pieceCode} />
                     </div>
-                    <span className="text-xs text-slate-200 font-medium">{label}</span>
+                    <span className="text-xs text-slate-700 font-medium">{label}</span>
                   </button>
                 );
               })}
@@ -348,7 +348,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
             <button
               type="button"
               onClick={() => setPendingPromotion(null)}
-              className="mt-3 text-xs text-slate-400 hover:text-slate-200 underline cursor-pointer"
+              className="mt-3 text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer"
             >
               Hủy
             </button>

@@ -129,18 +129,18 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-start sm:justify-center px-3.5 sm:px-4 py-5 sm:py-8">
+    <div className="min-h-screen bg-[#F5F7FA] flex flex-col items-center justify-start sm:justify-center px-3.5 sm:px-4 py-5 sm:py-8">
       <div className="w-full max-w-3xl space-y-4 sm:space-y-6">
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/25 text-blue-400 text-xs font-medium">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#007AFF]/10 border border-[#007AFF]/20 text-[#007AFF] text-xs font-semibold">
             <Users className="w-3.5 h-3.5" />
             <span>Chơi Cờ Vua Online PvP — Kết nối Chess-iOS &amp; Chess-Web</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-50">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
             Chess-Web Online
           </h1>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-slate-500">
             Tạo phòng mới hoặc nhập mã phòng 6 ký tự để đấu trực tiếp cùng bạn bè.
           </p>
         </div>
@@ -149,17 +149,17 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
         <div
           className={`flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-xs sm:text-sm ${
             serverStatus === 'ready'
-              ? 'bg-blue-950/40 border-blue-800/60 text-blue-200'
-              : 'bg-amber-950/30 border-amber-800/50 text-amber-200'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+              : 'bg-amber-50 border-amber-200 text-amber-700'
           }`}
         >
           <div className="flex items-center gap-2.5">
             {serverStatus === 'ready' ? (
-              <Server className="w-4 h-4 text-blue-400 shrink-0" />
+              <Server className="w-4 h-4 text-emerald-600 shrink-0" />
             ) : (
-              <Loader2 className="w-4 h-4 text-amber-400 animate-spin shrink-0" />
+              <Loader2 className="w-4 h-4 text-amber-600 animate-spin shrink-0" />
             )}
-            <span>
+            <span className="font-medium">
               {serverStatus === 'ready'
                 ? 'Máy chủ Chess-Server đã sẵn sàng.'
                 : serverStatus === 'waking'
@@ -169,14 +169,14 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
           </div>
           <span
             className={`w-2 h-2 rounded-full shrink-0 ${
-              serverStatus === 'ready' ? 'bg-blue-400' : 'bg-amber-400 animate-pulse'
+              serverStatus === 'ready' ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'
             }`}
           />
         </div>
 
         {/* Player Name Input */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
-          <label htmlFor="player-name" className="block text-sm font-medium text-slate-100 mb-2">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
+          <label htmlFor="player-name" className="block text-sm font-semibold text-slate-800 mb-2">
             Tên kỳ thủ của bạn
           </label>
           <input
@@ -186,25 +186,25 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
             onChange={(e) => setPlayerName(e.target.value)}
             maxLength={32}
             placeholder="Ví dụ: Kỳ thủ A"
-            className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-base sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-blue-500 transition"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#007AFF] transition"
           />
         </div>
 
         {errorMessage && (
-          <div className="bg-red-950/50 border border-red-700/60 text-red-200 px-4 py-3 rounded-xl text-sm">
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium">
             {errorMessage}
           </div>
         )}
 
         {/* Mobile Segmented Switcher */}
-        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800 md:hidden">
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-200/75 md:hidden">
           <button
             type="button"
             onClick={() => setMobileMode('create')}
             className={`py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer ${
               mobileMode === 'create'
-                ? 'bg-blue-600 text-white shadow'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-white text-[#007AFF] shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Tạo phòng
@@ -214,8 +214,8 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
             onClick={() => setMobileMode('join')}
             className={`py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer ${
               mobileMode === 'join'
-                ? 'bg-blue-600 text-white shadow'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-white text-[#007AFF] shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Vào phòng
@@ -227,18 +227,18 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
           {/* Create Room */}
           <form
             onSubmit={handleCreateRoom}
-            className={`bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex-col justify-between space-y-4 ${
+            className={`bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_4px_20px_rgba(15,23,42,0.04)] flex-col justify-between space-y-4 ${
               mobileMode === 'create' ? 'flex' : 'hidden md:flex'
             }`}
           >
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-slate-100 font-semibold text-lg">
-                <PlusCircle className="w-5 h-5 text-blue-400" />
+              <div className="flex items-center gap-2 text-slate-900 font-bold text-lg">
+                <PlusCircle className="w-5 h-5 text-[#007AFF]" />
                 <h2>Tạo phòng mới</h2>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-400 mb-2">
+                <label className="block text-xs font-semibold text-slate-500 mb-2">
                   Chọn phe của bạn
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -253,18 +253,18 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
                       key={opt.value}
                       type="button"
                       onClick={() => setPreferredSide(opt.value)}
-                      className={`px-2.5 py-2 rounded-lg text-xs font-medium border transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                      className={`px-2.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center justify-center gap-1.5 ${
                         preferredSide === opt.value
-                          ? 'bg-blue-600/20 border-blue-500 text-blue-300'
-                          : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'
+                          ? 'bg-[#007AFF]/10 border-[#007AFF] text-[#007AFF]'
+                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
                       }`}
                     >
                       {opt.value !== 'random' && (
                         <span
                           className={`w-2.5 h-2.5 rounded-full border ${
                             opt.value === 'white'
-                              ? 'bg-slate-100 border-slate-400'
-                              : 'bg-slate-900 border-slate-500'
+                              ? 'bg-white border-slate-400'
+                              : 'bg-slate-900 border-slate-900'
                           }`}
                         />
                       )}
@@ -275,8 +275,8 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
               </div>
 
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-medium text-slate-400 mb-2">
-                  <Clock className="w-3.5 h-3.5 text-blue-400" />
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 mb-2">
+                  <Clock className="w-3.5 h-3.5 text-[#007AFF]" />
                   <span>Tổng thời gian mỗi bên</span>
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -285,10 +285,10 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
                       key={opt.value}
                       type="button"
                       onClick={() => setGameTimeSeconds(opt.value)}
-                      className={`px-2.5 py-2 rounded-lg text-xs font-medium border transition cursor-pointer ${
+                      className={`px-2.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                         gameTimeSeconds === opt.value
-                          ? 'bg-blue-600/20 border-blue-500 text-blue-300'
-                          : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'
+                          ? 'bg-[#007AFF]/10 border-[#007AFF] text-[#007AFF]'
+                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
                       }`}
                     >
                       {opt.label}
@@ -298,8 +298,8 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
               </div>
 
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-medium text-slate-400 mb-2">
-                  <Timer className="w-3.5 h-3.5 text-blue-400" />
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 mb-2">
+                  <Timer className="w-3.5 h-3.5 text-[#007AFF]" />
                   <span>Thời gian mỗi nước</span>
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -308,10 +308,10 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
                       key={opt.value}
                       type="button"
                       onClick={() => setMoveTimeoutSeconds(opt.value)}
-                      className={`px-2.5 py-2 rounded-lg text-xs font-medium border transition cursor-pointer ${
+                      className={`px-2.5 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                         moveTimeoutSeconds === opt.value
-                          ? 'bg-blue-600/20 border-blue-500 text-blue-300'
-                          : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'
+                          ? 'bg-[#007AFF]/10 border-[#007AFF] text-[#007AFF]'
+                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
                       }`}
                     >
                       {opt.label}
@@ -324,7 +324,7 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
             <button
               type="submit"
               disabled={submittingAction !== null}
-              className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:cursor-not-allowed"
+              className="w-full py-3 rounded-xl bg-[#007AFF] hover:bg-[#0062CC] disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:cursor-not-allowed shadow-sm"
             >
               {submittingAction === 'create' ? (
                 <>
@@ -343,18 +343,18 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
           {/* Join Room */}
           <form
             onSubmit={handleJoinRoom}
-            className={`bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex-col justify-between space-y-4 ${
+            className={`bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-[0_4px_20px_rgba(15,23,42,0.04)] flex-col justify-between space-y-4 ${
               mobileMode === 'join' ? 'flex' : 'hidden md:flex'
             }`}
           >
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-slate-100 font-semibold text-lg">
-                <DoorOpen className="w-5 h-5 text-blue-400" />
+              <div className="flex items-center gap-2 text-slate-900 font-bold text-lg">
+                <DoorOpen className="w-5 h-5 text-[#007AFF]" />
                 <h2>Vào phòng bằng mã</h2>
               </div>
 
               <div>
-                <label htmlFor="room-code" className="block text-xs font-medium text-slate-400 mb-2">
+                <label htmlFor="room-code" className="block text-xs font-semibold text-slate-500 mb-2">
                   Mã phòng (6 ký tự)
                 </label>
                 <input
@@ -364,21 +364,21 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
                   onChange={(e) => setRoomCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
                   maxLength={6}
                   placeholder="ABCDEF"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-center text-2xl font-mono font-bold tracking-[0.35em] text-blue-400 placeholder:text-slate-600 placeholder:tracking-[0.2em] focus:outline-none focus:border-blue-500 transition uppercase"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-center text-2xl font-mono font-bold tracking-[0.35em] text-[#007AFF] placeholder:text-slate-300 placeholder:tracking-[0.2em] focus:outline-none focus:bg-white focus:border-[#007AFF] transition uppercase"
                 />
               </div>
 
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Nhập mã phòng từ người tạo trên <strong className="text-slate-200">Chess-iOS</strong>{' '}
-                hoặc <strong className="text-slate-200">Chess-Web</strong>. Bạn sẽ tự động vào bên{' '}
-                <strong className="text-slate-200">phe còn lại</strong> của phòng.
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Nhập mã phòng từ người tạo trên <strong className="text-slate-700">Chess-iOS</strong>{' '}
+                hoặc <strong className="text-slate-700">Chess-Web</strong>. Bạn sẽ tự động vào bên{' '}
+                <strong className="text-slate-700">phe còn lại</strong> của phòng.
               </p>
             </div>
 
             <button
               type="submit"
               disabled={submittingAction !== null}
-              className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:cursor-not-allowed"
+              className="w-full py-3 rounded-xl bg-[#007AFF] hover:bg-[#0062CC] disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:cursor-not-allowed shadow-sm"
             >
               {submittingAction === 'join' ? (
                 <>

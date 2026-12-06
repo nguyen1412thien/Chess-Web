@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -11,7 +11,7 @@
     height: 100%;
     overscroll-behavior-y: contain;
     font-family: var(--font-sans);
-    background-color: #020617;
-    color: #f8fafc;
+    background-color: #f5f7fa;
+    color: #0f172a;
   }
 }

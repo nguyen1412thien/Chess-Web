@@ -56,7 +56,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
   const [mobileTab, setMobileTab] = useState<'moves' | 'chat'>('moves');
   const [unreadChatCount, setUnreadChatCount] = useState(0);
 
-  const movesEndRef = useRef<HTMLDivElement | null>(null);
+  const movesContainerRef = useRef<HTMLDivElement | null>(null);
   const prevLocalSideRef = useRef<Side>(localSide);
   const mobileTabRef = useRef(mobileTab);
   mobileTabRef.current = mobileTab;
@@ -128,9 +128,12 @@ export const GameRoom: React.FC<GameRoomProps> = ({
     return () => window.clearInterval(id);
   }, [room.status, room.turnStartedAtMs]);
 
-  // Auto-scroll moves list
+  // Auto-scroll moves list internally (never scroll outer page)
   useEffect(() => {
-    movesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = movesContainerRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [room.moves.length]);
 
   // Clear unread chat badge when switching to chat tab
@@ -367,9 +370,9 @@ export const GameRoom: React.FC<GameRoomProps> = ({
   const outcomeInfo = room.outcome ? formatOutcome(room.outcome, localSide) : null;
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] text-slate-900 flex flex-col">
+    <div className="h-[100dvh] lg:h-auto lg:min-h-screen overflow-hidden lg:overflow-visible bg-[#F5F7FA] text-slate-900 flex flex-col">
       {/* Top Info Bar */}
-      <header className="border-b border-slate-200 bg-white/90 backdrop-blur-md sticky top-0 z-30">
+      <header className="border-b border-slate-200 bg-white/90 backdrop-blur-md shrink-0 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-2.5 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-2">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <button
@@ -437,9 +440,9 @@ export const GameRoom: React.FC<GameRoomProps> = ({
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-2.5 sm:px-6 py-2.5 sm:py-4 grid grid-cols-1 lg:grid-cols-[minmax(0,560px)_1fr] gap-3 sm:gap-5 items-start">
-        {/* Left Column: Board + Player Bars */}
-        <div className="w-full max-w-[560px] mx-auto space-y-2">
+      <main className="flex-1 min-h-0 max-w-6xl w-full mx-auto px-2.5 sm:px-6 py-2 sm:py-4 flex flex-col lg:grid lg:grid-cols-[minmax(0,560px)_1fr] gap-2.5 sm:gap-5 lg:items-start">
+        {/* Left Column: Board + Player Bars (pinned on mobile) */}
+        <div className="w-full max-w-[560px] mx-auto space-y-1.5 sm:space-y-2 shrink-0">
           {wsError && (
             <div className="bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm px-3.5 py-2 rounded-xl font-medium">
               {wsError}
@@ -574,7 +577,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
         </div>
 
         {/* Right Column: Moves + Chat */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(15,23,42,0.04)] flex flex-col h-[310px] sm:h-[380px] lg:h-[620px]">
+        <div className="w-full max-w-[560px] lg:max-w-none mx-auto bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(15,23,42,0.04)] flex flex-col flex-1 min-h-0 lg:flex-none lg:h-[620px]">
           {/* Mobile Tab Switcher */}
           <div className="grid grid-cols-2 border-b border-slate-200 lg:hidden bg-slate-50">
             <button
@@ -622,7 +625,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
               <span className="text-[11px] text-slate-400">{room.moves.length} nước</span>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-3 py-2 bg-white">
+            <div ref={movesContainerRef} className="flex-1 overflow-y-auto px-3 py-2 bg-white">
               {movePairs.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-xs text-slate-400">
                   Chưa có nước đi nào.
@@ -639,7 +642,6 @@ export const GameRoom: React.FC<GameRoomProps> = ({
                       <span className="text-slate-600">{pair.black ?? ''}</span>
                     </div>
                   ))}
-                  <div ref={movesEndRef} />
                 </div>
               )}
             </div>

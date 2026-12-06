@@ -17,10 +17,13 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   onSendMessage,
 }) => {
   const [draft, setDraft] = useState('');
-  const listEndRef = useRef<HTMLDivElement | null>(null);
+  const listContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = listContainerRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [messages.length]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -32,8 +35,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full min-h-[260px]">
-      <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2 bg-white">
+    <div className="flex flex-col h-full min-h-0">
+      <div ref={listContainerRef} className="flex-1 overflow-y-auto px-3 py-2 space-y-2 bg-white">
         {messages.length === 0 ? (
           <div className="h-full flex items-center justify-center text-center text-xs text-slate-400 py-8">
             Chưa có tin nhắn nào. Hãy gửi lời chào tới đối thủ!
@@ -74,7 +77,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             );
           })
         )}
-        <div ref={listEndRef} />
       </div>
 
       <form

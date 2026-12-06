@@ -18,6 +18,9 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
   const [gameTimeSeconds, setGameTimeSeconds] = useState<number>(600);
   const [moveTimeoutSeconds, setMoveTimeoutSeconds] = useState<number>(60);
   const [roomCode, setRoomCode] = useState(() => initialRoomCode.trim().toUpperCase());
+  const [mobileMode, setMobileMode] = useState<'create' | 'join'>(() =>
+    initialRoomCode.trim() ? 'join' : 'create',
+  );
 
   const [serverStatus, setServerStatus] = useState<ServerStatus>('checking');
   const [submittingAction, setSubmittingAction] = useState<'create' | 'join' | null>(null);
@@ -126,8 +129,8 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-8 bg-gradient-to-b from-stone-950 via-stone-950 to-stone-900">
-      <div className="w-full max-w-3xl space-y-6">
+    <div className="min-h-screen flex flex-col items-center justify-start sm:justify-center px-3.5 sm:px-4 py-5 sm:py-8 bg-gradient-to-b from-stone-950 via-stone-950 to-stone-900">
+      <div className="w-full max-w-3xl space-y-4 sm:space-y-6">
         {/* Header */}
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-medium">
@@ -183,7 +186,7 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
             onChange={(e) => setPlayerName(e.target.value)}
             maxLength={32}
             placeholder="Ví dụ: Kỳ thủ A"
-            className="w-full bg-stone-950 border border-stone-700 rounded-xl px-4 py-2.5 text-stone-100 placeholder:text-stone-500 focus:outline-none focus:border-emerald-500 transition"
+            className="w-full bg-stone-950 border border-stone-700 rounded-xl px-4 py-2.5 text-base sm:text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none focus:border-emerald-500 transition"
           />
         </div>
 
@@ -193,12 +196,40 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
           </div>
         )}
 
+        {/* Mobile Segmented Switcher */}
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-stone-900 border border-stone-800 md:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileMode('create')}
+            className={`py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer ${
+              mobileMode === 'create'
+                ? 'bg-emerald-600 text-white shadow'
+                : 'text-stone-400 hover:text-stone-200'
+            }`}
+          >
+            Tạo phòng
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileMode('join')}
+            className={`py-2.5 rounded-lg text-sm font-semibold transition cursor-pointer ${
+              mobileMode === 'join'
+                ? 'bg-sky-600 text-white shadow'
+                : 'text-stone-400 hover:text-stone-200'
+            }`}
+          >
+            Vào phòng
+          </button>
+        </div>
+
         {/* Create & Join Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
           {/* Create Room */}
           <form
             onSubmit={handleCreateRoom}
-            className="bg-stone-900/90 border border-stone-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4"
+            className={`bg-stone-900/90 border border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xl flex-col justify-between space-y-4 ${
+              mobileMode === 'create' ? 'flex' : 'hidden md:flex'
+            }`}
           >
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-stone-100 font-semibold text-lg">
@@ -312,7 +343,9 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
           {/* Join Room */}
           <form
             onSubmit={handleJoinRoom}
-            className="bg-stone-900/90 border border-stone-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4"
+            className={`bg-stone-900/90 border border-stone-800 rounded-2xl p-4 sm:p-5 shadow-xl flex-col justify-between space-y-4 ${
+              mobileMode === 'join' ? 'flex' : 'hidden md:flex'
+            }`}
           >
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-stone-100 font-semibold text-lg">

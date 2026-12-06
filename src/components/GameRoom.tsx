@@ -282,7 +282,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
 
     return (
       <div
-        className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border transition ${
+        className={`flex items-center justify-between gap-2.5 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border transition ${
           isActiveTurn
             ? 'bg-stone-800/95 border-emerald-500/60 shadow-md shadow-emerald-950/30'
             : 'bg-stone-900/90 border-stone-800'
@@ -331,24 +331,35 @@ export const GameRoom: React.FC<GameRoomProps> = ({
   const renderWsBadge = (status: WsConnectionStatus) => {
     if (status === 'connected') {
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+        <span
+          className="inline-flex items-center gap-1.5 text-xs px-2 sm:px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+          title="Đã kết nối"
+        >
           <Wifi className="w-3.5 h-3.5" />
-          <span>Đã kết nối</span>
+          <span className="hidden sm:inline">Đã kết nối</span>
         </span>
       );
     }
     if (status === 'connecting' || status === 'reconnecting') {
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+        <span
+          className="inline-flex items-center gap-1.5 text-xs px-2 sm:px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30"
+          title={status === 'reconnecting' ? 'Đang kết nối lại...' : 'Đang kết nối...'}
+        >
           <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-          <span>{status === 'reconnecting' ? 'Đang kết nối lại...' : 'Đang kết nối...'}</span>
+          <span className="hidden sm:inline">
+            {status === 'reconnecting' ? 'Đang kết nối lại...' : 'Đang kết nối...'}
+          </span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">
+      <span
+        className="inline-flex items-center gap-1.5 text-xs px-2 sm:px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 border border-red-500/30"
+        title="Mất kết nối"
+      >
         <WifiOff className="w-3.5 h-3.5" />
-        <span>Mất kết nối</span>
+        <span className="hidden sm:inline">Mất kết nối</span>
       </span>
     );
   };
@@ -358,50 +369,42 @@ export const GameRoom: React.FC<GameRoomProps> = ({
   return (
     <div className="min-h-screen bg-stone-950 text-stone-100 flex flex-col">
       {/* Top Info Bar */}
-      <header className="border-b border-stone-800/80 bg-stone-900/70 backdrop-blur-xs">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center flex-wrap gap-2">
-            <div className="flex items-center gap-1.5 bg-stone-950 border border-stone-700/80 rounded-lg px-2.5 py-1">
-              <span className="text-xs text-stone-400">Phòng:</span>
-              <span className="font-mono font-bold text-sm tracking-widest text-emerald-400">
-                {room.code}
-              </span>
-            </div>
-
+      <header className="border-b border-stone-800/80 bg-stone-900/70 backdrop-blur-xs sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-2.5 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <button
               type="button"
               onClick={() => copyToClipboard('code')}
-              className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition cursor-pointer"
-              title="Sao chép mã phòng"
+              className="flex items-center gap-1.5 bg-stone-950 border border-stone-700/80 hover:border-emerald-500/60 rounded-lg px-2 sm:px-2.5 py-1 cursor-pointer transition"
+              title="Nhấn để sao chép mã phòng"
             >
+              <span className="hidden sm:inline text-xs text-stone-400">Phòng:</span>
+              <span className="font-mono font-bold text-xs sm:text-sm tracking-widest text-emerald-400">
+                {room.code}
+              </span>
               {copiedType === 'code' ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Đã chép mã</span>
-                </>
+                <Check className="w-3 h-3 text-emerald-400" />
               ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copy mã</span>
-                </>
+                <Copy className="w-3 h-3 text-stone-400" />
               )}
             </button>
 
             <button
               type="button"
               onClick={() => copyToClipboard('link')}
-              className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition cursor-pointer"
               title="Sao chép link mời"
             >
               {copiedType === 'link' ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Đã chép link</span>
+                  <span className="hidden sm:inline">Đã chép link</span>
                 </>
               ) : (
                 <>
                   <Link2 className="w-3.5 h-3.5" />
-                  <span>Copy link mời</span>
+                  <span className="hidden sm:inline">Copy link mời</span>
+                  <span className="sm:hidden">Link</span>
                 </>
               )}
             </button>
@@ -409,11 +412,11 @@ export const GameRoom: React.FC<GameRoomProps> = ({
             {renderWsBadge(wsStatus)}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setBoardOrientation((o) => (o === 'white' ? 'black' : 'white'))}
-              className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition cursor-pointer"
               title="Xoay bàn cờ"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
@@ -423,19 +426,20 @@ export const GameRoom: React.FC<GameRoomProps> = ({
             <button
               type="button"
               onClick={onLeaveRoom}
-              className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-red-900/60 text-stone-200 hover:text-red-200 border border-transparent hover:border-red-700/60 transition cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs px-2 sm:px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-red-900/60 text-stone-200 hover:text-red-200 border border-transparent hover:border-red-700/60 transition cursor-pointer"
+              title="Rời phòng"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Rời phòng</span>
+              <span className="hidden sm:inline">Rời phòng</span>
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-[minmax(0,560px)_1fr] gap-5 items-start">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-2.5 sm:px-6 py-2.5 sm:py-4 grid grid-cols-1 lg:grid-cols-[minmax(0,560px)_1fr] gap-3 sm:gap-5 items-start">
         {/* Left Column: Board + Player Bars */}
-        <div className="w-full max-w-[560px] mx-auto space-y-2.5">
+        <div className="w-full max-w-[560px] mx-auto space-y-2">
           {wsError && (
             <div className="bg-red-950/60 border border-red-700/70 text-red-200 text-xs sm:text-sm px-3.5 py-2 rounded-xl">
               {wsError}
@@ -570,7 +574,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
         </div>
 
         {/* Right Column: Moves + Chat */}
-        <div className="bg-stone-900/90 border border-stone-800 rounded-2xl overflow-hidden shadow-xl flex flex-col h-[460px] lg:h-[620px]">
+        <div className="bg-stone-900/90 border border-stone-800 rounded-2xl overflow-hidden shadow-xl flex flex-col h-[310px] sm:h-[380px] lg:h-[620px]">
           {/* Mobile Tab Switcher */}
           <div className="grid grid-cols-2 border-b border-stone-800 lg:hidden">
             <button

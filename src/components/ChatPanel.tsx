@@ -88,13 +88,13 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
           maxLength={500}
           disabled={disabled}
           placeholder={disabled ? 'Đang chờ kết nối...' : 'Nhắn tin cho đối thủ...'}
-          className="flex-1 bg-stone-950 border border-stone-700/80 rounded-lg px-3 py-2 text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none focus:border-emerald-500 disabled:opacity-50"
+          className="flex-1 bg-stone-950 border border-stone-700/80 rounded-xl px-3 py-2.5 text-base sm:text-sm text-stone-100 placeholder:text-stone-500 focus:outline-none focus:border-emerald-500 disabled:opacity-50"
         />
         <button
           type="submit"
           disabled={disabled || !draft.trim()}
           aria-label="Gửi tin nhắn"
-          className="p-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:bg-stone-800 disabled:text-stone-500 text-white transition cursor-pointer disabled:cursor-not-allowed"
+          className="p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-stone-800 disabled:text-stone-500 text-white transition cursor-pointer disabled:cursor-not-allowed"
         >
           <Send className="w-4 h-4" />
         </button>

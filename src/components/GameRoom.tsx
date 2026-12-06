@@ -1,0 +1,695 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowUpDown,
+  Check,
+  Copy,
+  Flag,
+  Link2,
+  LogOut,
+  MessageSquare,
+  RefreshCw,
+  ScrollText,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import { useChessSocket } from '../hooks/useChessSocket';
+import { postChat, postMove, postRematch, postResign } from '../services/api';
+import type {
+  ChatMessage,
+  RoomState,
+  ServerWsMessage,
+  Side,
+  WsConnectionStatus,
+} from '../types/chess';
+import { formatOutcome, formatSeconds, sideLabel } from '../utils/format';
+import { ChatPanel } from './ChatPanel';
+import { ChessBoard } from './ChessBoard';
+
+interface GameRoomProps {
+  initialRoom: RoomState;
+  playerToken: string;
+  initialLocalSide: Side;
+  onRoomSync: (room: RoomState, localSide: Side) => void;
+  onLeaveRoom: () => void;
+}
+
+export const GameRoom: React.FC<GameRoomProps> = ({
+  initialRoom,
+  playerToken,
+  initialLocalSide,
+  onRoomSync,
+  onLeaveRoom,
+}) => {
+  const [room, setRoom] = useState<RoomState>(initialRoom);
+  const [localSide, setLocalSide] = useState<Side>(initialRoom.localSide ?? initialLocalSide);
+  const [boardOrientation, setBoardOrientation] = useState<Side>(
+    initialRoom.localSide ?? initialLocalSide,
+  );
+  const [serverOffsetMs, setServerOffsetMs] = useState<number>(
+    () => initialRoom.serverTimeMs - Date.now(),
+  );
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [wsError, setWsError] = useState<string | null>(null);
+  const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null);
+  const [showResignConfirm, setShowResignConfirm] = useState(false);
+  const [swapSides, setSwapSides] = useState(true);
+  const [mobileTab, setMobileTab] = useState<'moves' | 'chat'>('moves');
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+
+  const movesEndRef = useRef<HTMLDivElement | null>(null);
+  const prevLocalSideRef = useRef<Side>(localSide);
+  const mobileTabRef = useRef(mobileTab);
+  mobileTabRef.current = mobileTab;
+
+  const applyRoomSnapshot = useCallback(
+    (nextRoom: RoomState) => {
+      setRoom(nextRoom);
+      setServerOffsetMs(nextRoom.serverTimeMs - Date.now());
+      const resolvedSide = nextRoom.localSide ?? prevLocalSideRef.current;
+      if (resolvedSide !== prevLocalSideRef.current) {
+        prevLocalSideRef.current = resolvedSide;
+        setLocalSide(resolvedSide);
+        setBoardOrientation(resolvedSide);
+      }
+      onRoomSync(nextRoom, resolvedSide);
+    },
+    [onRoomSync],
+  );
+
+  const handleWsMessage = useCallback(
+    (msg: ServerWsMessage) => {
+      switch (msg.type) {
+        case 'room_state':
+        case 'player_joined':
+        case 'move_made':
+        case 'game_over':
+        case 'rematch_updated': {
+          setWsError(null);
+          applyRoomSnapshot(msg.room);
+          break;
+        }
+        case 'chat_message': {
+          const incoming: ChatMessage = msg.message;
+          setRoom((prev) => {
+            if (prev.chat.some((c) => c.id === incoming.id)) {
+              return prev;
+            }
+            return { ...prev, chat: [...prev.chat, incoming] };
+          });
+          if (incoming.senderSide !== prevLocalSideRef.current && mobileTabRef.current !== 'chat') {
+            setUnreadChatCount((c) => c + 1);
+          }
+          break;
+        }
+        case 'pong': {
+          setServerOffsetMs(msg.serverTimeMs - Date.now());
+          break;
+        }
+        case 'error': {
+          setWsError(msg.message);
+          break;
+        }
+      }
+    },
+    [applyRoomSnapshot],
+  );
+
+  const { status: wsStatus, send } = useChessSocket({
+    code: room.code,
+    playerToken,
+    onMessage: handleWsMessage,
+  });
+
+  // Live clock tick during active play
+  useEffect(() => {
+    if (room.status !== 'playing') return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, [room.status, room.turnStartedAtMs]);
+
+  // Auto-scroll moves list
+  useEffect(() => {
+    movesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [room.moves.length]);
+
+  // Clear unread chat badge when switching to chat tab
+  useEffect(() => {
+    if (mobileTab === 'chat') {
+      setUnreadChatCount(0);
+    }
+  }, [mobileTab]);
+
+  // Auto-dismiss transient error after 4s
+  useEffect(() => {
+    if (!wsError) return;
+    const t = window.setTimeout(() => setWsError(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [wsError]);
+
+  const { whiteClock, blackClock, moveClock } = useMemo(() => {
+    let w = room.whiteRemainingSeconds;
+    let b = room.blackRemainingSeconds;
+    let m = room.moveRemainingSeconds;
+
+    if (room.status === 'playing' && room.turnStartedAtMs !== null) {
+      const elapsedSec = Math.max(0, (nowMs + serverOffsetMs - room.turnStartedAtMs) / 1000);
+      if (room.turn === 'white' && w !== null) {
+        w = Math.max(0, w - elapsedSec);
+      } else if (room.turn === 'black' && b !== null) {
+        b = Math.max(0, b - elapsedSec);
+      }
+      if (m !== null) {
+        m = Math.max(0, m - elapsedSec);
+      }
+    }
+
+    return { whiteClock: w, blackClock: b, moveClock: m };
+  }, [
+    room.whiteRemainingSeconds,
+    room.blackRemainingSeconds,
+    room.moveRemainingSeconds,
+    room.status,
+    room.turn,
+    room.turnStartedAtMs,
+    nowMs,
+    serverOffsetMs,
+  ]);
+
+  const lastMove = useMemo(() => {
+    const last = room.moves[room.moves.length - 1];
+    if (!last || last.uci.length < 4) return null;
+    return {
+      from: last.uci.slice(0, 2),
+      to: last.uci.slice(2, 4),
+    };
+  }, [room.moves]);
+
+  const movePairs = useMemo(() => {
+    const pairs: Array<{ num: number; white?: string; black?: string }> = [];
+    for (let i = 0; i < room.moves.length; i += 2) {
+      pairs.push({
+        num: Math.floor(i / 2) + 1,
+        white: room.moves[i]?.san,
+        black: room.moves[i + 1]?.san,
+      });
+    }
+    return pairs;
+  }, [room.moves]);
+
+  const canMove = room.status === 'playing' && room.turn === localSide;
+
+  const handleMove = async (uci: string) => {
+    setWsError(null);
+    const sent = send({ type: 'move', uci });
+    if (!sent) {
+      try {
+        const updated = await postMove(room.code, playerToken, uci);
+        applyRoomSnapshot(updated);
+      } catch (err) {
+        setWsError(err instanceof Error ? err.message : 'Không thể gửi nước đi.');
+      }
+    }
+  };
+
+  const handleResign = async () => {
+    setShowResignConfirm(false);
+    const sent = send({ type: 'resign' });
+    if (!sent) {
+      try {
+        const updated = await postResign(room.code, playerToken);
+        applyRoomSnapshot(updated);
+      } catch (err) {
+        setWsError(err instanceof Error ? err.message : 'Không thể xin thua.');
+      }
+    }
+  };
+
+  const handleRematchAction = async (action: 'offer' | 'accept' | 'decline') => {
+    const payload =
+      action === 'offer'
+        ? { type: 'rematch' as const, action, swapSides }
+        : { type: 'rematch' as const, action };
+    const sent = send(payload);
+    if (!sent) {
+      try {
+        const updated = await postRematch(
+          room.code,
+          playerToken,
+          action,
+          action === 'offer' ? swapSides : undefined,
+        );
+        applyRoomSnapshot(updated);
+      } catch (err) {
+        setWsError(err instanceof Error ? err.message : 'Không thể thực hiện đấu lại.');
+      }
+    }
+  };
+
+  const handleSendChat = async (text: string) => {
+    const sent = send({ type: 'chat', text });
+    if (!sent) {
+      try {
+        await postChat(room.code, playerToken, text);
+      } catch (err) {
+        setWsError(err instanceof Error ? err.message : 'Không thể gửi tin nhắn.');
+      }
+    }
+  };
+
+  const copyToClipboard = async (type: 'code' | 'link') => {
+    const value =
+      type === 'code' ? room.code : `${window.location.origin}/?room=${encodeURIComponent(room.code)}`;
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedType(type);
+      window.setTimeout(() => setCopiedType(null), 1800);
+    } catch {
+      setWsError('Trình duyệt không cho phép sao chép tự động.');
+    }
+  };
+
+  const topSide: Side = boardOrientation === 'white' ? 'black' : 'white';
+  const bottomSide: Side = boardOrientation;
+
+  const renderPlayerBar = (side: Side) => {
+    const isWhite = side === 'white';
+    const name = isWhite ? room.whiteName : room.blackName;
+    const isLocal = side === localSide;
+    const isActiveTurn = room.status === 'playing' && room.turn === side;
+    const clockSeconds = isWhite ? whiteClock : blackClock;
+    const isLowTime = clockSeconds !== null && clockSeconds <= 20;
+
+    return (
+      <div
+        className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border transition ${
+          isActiveTurn
+            ? 'bg-stone-800/95 border-emerald-500/60 shadow-md shadow-emerald-950/30'
+            : 'bg-stone-900/90 border-stone-800'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span
+            className={`w-4 h-4 rounded-full border shrink-0 ${
+              isWhite ? 'bg-stone-100 border-stone-400' : 'bg-stone-900 border-stone-500'
+            }`}
+          />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="font-semibold text-sm text-stone-100 truncate">
+                {name ?? 'Đang chờ đối thủ...'}
+              </span>
+              {isLocal && (
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium shrink-0">
+                  Bạn ({sideLabel(side)})
+                </span>
+              )}
+            </div>
+            {isActiveTurn && moveClock !== null && (
+              <div className="text-[11px] text-amber-300 font-mono">
+                Nước đi: {Math.ceil(moveClock)}s
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div
+          className={`px-3 py-1 rounded-lg font-mono text-base sm:text-lg font-bold tracking-tight shrink-0 ${
+            isActiveTurn
+              ? isLowTime
+                ? 'bg-red-600/25 text-red-300 border border-red-500/50'
+                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+              : 'bg-stone-950 text-stone-300 border border-stone-800'
+          }`}
+        >
+          {formatSeconds(clockSeconds)}
+        </div>
+      </div>
+    );
+  };
+
+  const renderWsBadge = (status: WsConnectionStatus) => {
+    if (status === 'connected') {
+      return (
+        <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          <Wifi className="w-3.5 h-3.5" />
+          <span>Đã kết nối</span>
+        </span>
+      );
+    }
+    if (status === 'connecting' || status === 'reconnecting') {
+      return (
+        <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+          <span>{status === 'reconnecting' ? 'Đang kết nối lại...' : 'Đang kết nối...'}</span>
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 border border-red-500/30">
+        <WifiOff className="w-3.5 h-3.5" />
+        <span>Mất kết nối</span>
+      </span>
+    );
+  };
+
+  const outcomeInfo = room.outcome ? formatOutcome(room.outcome, localSide) : null;
+
+  return (
+    <div className="min-h-screen bg-stone-950 text-stone-100 flex flex-col">
+      {/* Top Info Bar */}
+      <header className="border-b border-stone-800/80 bg-stone-900/70 backdrop-blur-xs">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center flex-wrap gap-2">
+            <div className="flex items-center gap-1.5 bg-stone-950 border border-stone-700/80 rounded-lg px-2.5 py-1">
+              <span className="text-xs text-stone-400">Phòng:</span>
+              <span className="font-mono font-bold text-sm tracking-widest text-emerald-400">
+                {room.code}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => copyToClipboard('code')}
+              className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition cursor-pointer"
+              title="Sao chép mã phòng"
+            >
+              {copiedType === 'code' ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Đã chép mã</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy mã</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => copyToClipboard('link')}
+              className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition cursor-pointer"
+              title="Sao chép link mời"
+            >
+              {copiedType === 'link' ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Đã chép link</span>
+                </>
+              ) : (
+                <>
+                  <Link2 className="w-3.5 h-3.5" />
+                  <span>Copy link mời</span>
+                </>
+              )}
+            </button>
+
+            {renderWsBadge(wsStatus)}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setBoardOrientation((o) => (o === 'white' ? 'black' : 'white'))}
+              className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition cursor-pointer"
+              title="Xoay bàn cờ"
+            >
+              <ArrowUpDown className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Xoay bàn</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onLeaveRoom}
+              className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-red-900/60 text-stone-200 hover:text-red-200 border border-transparent hover:border-red-700/60 transition cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Rời phòng</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-[minmax(0,560px)_1fr] gap-5 items-start">
+        {/* Left Column: Board + Player Bars */}
+        <div className="w-full max-w-[560px] mx-auto space-y-2.5">
+          {wsError && (
+            <div className="bg-red-950/60 border border-red-700/70 text-red-200 text-xs sm:text-sm px-3.5 py-2 rounded-xl">
+              {wsError}
+            </div>
+          )}
+
+          {room.status === 'waiting' && (
+            <div className="bg-sky-950/40 border border-sky-700/50 text-sky-200 text-xs sm:text-sm px-3.5 py-2.5 rounded-xl flex items-center justify-between gap-2">
+              <span>
+                Đang chờ đối thủ vào phòng <strong className="font-mono">{room.code}</strong>...
+              </span>
+              <span className="text-[11px] text-sky-300/80 shrink-0">Chess-iOS / Web</span>
+            </div>
+          )}
+
+          {renderPlayerBar(topSide)}
+
+          <div className="relative">
+            <ChessBoard
+              fen={room.fen}
+              orientation={boardOrientation}
+              localSide={localSide}
+              canMove={canMove}
+              inCheck={room.inCheck}
+              lastMove={lastMove}
+              onMove={handleMove}
+            />
+          </div>
+
+          {renderPlayerBar(bottomSide)}
+
+          {/* Game Controls & Finished Banner */}
+          {room.status === 'playing' && (
+            <div className="flex items-center justify-between pt-1">
+              <div className="text-xs text-stone-400">
+                Lượt đi:{' '}
+                <strong className={room.turn === localSide ? 'text-emerald-400' : 'text-stone-200'}>
+                  {sideLabel(room.turn)}
+                  {room.turn === localSide ? ' (Lượt của bạn)' : ''}
+                </strong>
+                {room.inCheck && <span className="ml-2 text-red-400 font-semibold">• Chiếu!</span>}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowResignConfirm(true)}
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-red-950/70 text-stone-300 hover:text-red-300 border border-stone-700 hover:border-red-700/60 transition cursor-pointer"
+              >
+                <Flag className="w-3.5 h-3.5" />
+                <span>Xin thua</span>
+              </button>
+            </div>
+          )}
+
+          {room.status === 'finished' && outcomeInfo && (
+            <div
+              className={`rounded-2xl p-4 border space-y-3 ${
+                outcomeInfo.tone === 'win'
+                  ? 'bg-emerald-950/40 border-emerald-700/60'
+                  : outcomeInfo.tone === 'loss'
+                    ? 'bg-red-950/40 border-red-700/60'
+                    : 'bg-stone-900 border-stone-700'
+              }`}
+            >
+              <div>
+                <h3 className="text-base font-bold text-stone-100">{outcomeInfo.title}</h3>
+                <p className="text-xs text-stone-300 mt-0.5">{outcomeInfo.reason}</p>
+              </div>
+
+              {room.supportsRematch && (
+                <div className="pt-2 border-t border-stone-700/60">
+                  {room.rematchOffer === null && (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <label className="inline-flex items-center gap-2 text-xs text-stone-300 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={swapSides}
+                          onChange={(e) => setSwapSides(e.target.checked)}
+                          className="rounded border-stone-600 bg-stone-950 text-emerald-500 focus:ring-emerald-500"
+                        />
+                        <span>Đổi màu quân ván mới</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => handleRematchAction('offer')}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Đấu lại</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {room.rematchOffer && room.rematchOffer.fromSide === localSide && (
+                    <div className="text-xs text-amber-300 flex items-center gap-2">
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>
+                        Đã gửi lời mời đấu lại
+                        {room.rematchOffer.swapSides ? ' (đổi màu quân)' : ''} — đang chờ đối thủ...
+                      </span>
+                    </div>
+                  )}
+
+                  {room.rematchOffer && room.rematchOffer.fromSide !== localSide && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs text-stone-200 font-medium">
+                        Đối thủ mời đấu lại
+                        {room.rematchOffer.swapSides ? ' (Đổi màu quân)' : ''}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleRematchAction('decline')}
+                          className="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-medium transition cursor-pointer"
+                        >
+                          Từ chối
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRematchAction('accept')}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition cursor-pointer"
+                        >
+                          Chấp nhận
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Right Column: Moves + Chat */}
+        <div className="bg-stone-900/90 border border-stone-800 rounded-2xl overflow-hidden shadow-xl flex flex-col h-[460px] lg:h-[620px]">
+          {/* Mobile Tab Switcher */}
+          <div className="grid grid-cols-2 border-b border-stone-800 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileTab('moves')}
+              className={`py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition cursor-pointer ${
+                mobileTab === 'moves'
+                  ? 'border-emerald-500 text-emerald-400 bg-stone-800/40'
+                  : 'border-transparent text-stone-400'
+              }`}
+            >
+              <ScrollText className="w-3.5 h-3.5" />
+              <span>Nước đi ({room.moves.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileTab('chat')}
+              className={`py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition cursor-pointer ${
+                mobileTab === 'chat'
+                  ? 'border-emerald-500 text-emerald-400 bg-stone-800/40'
+                  : 'border-transparent text-stone-400'
+              }`}
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>Chat</span>
+              {unreadChatCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-emerald-500 text-stone-950 text-[10px] font-bold">
+                  {unreadChatCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* Desktop split: top Moves, bottom Chat */}
+          <div
+            className={`flex-col border-b border-stone-800 lg:h-[44%] ${
+              mobileTab === 'moves' ? 'flex flex-1 lg:flex-none' : 'hidden lg:flex'
+            }`}
+          >
+            <div className="hidden lg:flex items-center justify-between px-4 py-2.5 border-b border-stone-800/80 bg-stone-900">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-stone-300">
+                <ScrollText className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Lịch sử nước đi</span>
+              </div>
+              <span className="text-[11px] text-stone-500">{room.moves.length} nước</span>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-3 py-2">
+              {movePairs.length === 0 ? (
+                <div className="h-full flex items-center justify-center text-xs text-stone-500">
+                  Chưa có nước đi nào.
+                </div>
+              ) : (
+                <div className="space-y-1 text-sm font-mono">
+                  {movePairs.map((pair) => (
+                    <div
+                      key={pair.num}
+                      className="grid grid-cols-[40px_1fr_1fr] items-center px-2 py-1 rounded hover:bg-stone-800/50"
+                    >
+                      <span className="text-stone-500 text-xs">{pair.num}.</span>
+                      <span className="text-stone-100">{pair.white ?? ''}</span>
+                      <span className="text-stone-300">{pair.black ?? ''}</span>
+                    </div>
+                  ))}
+                  <div ref={movesEndRef} />
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div
+            className={`flex-col flex-1 min-h-0 ${
+              mobileTab === 'chat' ? 'flex' : 'hidden lg:flex'
+            }`}
+          >
+            <div className="hidden lg:flex items-center gap-1.5 px-4 py-2.5 border-b border-stone-800/80 bg-stone-900">
+              <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="text-xs font-semibold text-stone-300">Chat trong phòng</span>
+            </div>
+            <div className="flex-1 min-h-0">
+              <ChatPanel
+                messages={room.chat}
+                localSide={localSide}
+                disabled={wsStatus === 'disconnected'}
+                onSendMessage={handleSendChat}
+              />
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {/* Resign Confirmation Modal */}
+      {showResignConfirm && (
+        <div className="fixed inset-0 z-50 bg-stone-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-stone-900 border border-stone-700 rounded-2xl p-5 max-w-sm w-full shadow-2xl space-y-4">
+            <h3 className="text-base font-bold text-stone-100">Xác nhận xin thua?</h3>
+            <p className="text-sm text-stone-300">
+              Bạn có chắc chắn muốn xin thua ván đấu này không? Đối thủ sẽ được tính thắng ngay lập
+              tức.
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowResignConfirm(false)}
+                className="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-medium cursor-pointer"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={handleResign}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold cursor-pointer"
+              >
+                Đồng ý xin thua
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

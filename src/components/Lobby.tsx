@@ -1,0 +1,327 @@
+import React, { useEffect, useState } from 'react';
+import { Clock, DoorOpen, Loader2, PlusCircle, Server, Timer, Users } from 'lucide-react';
+import { ApiError, checkServerHealth, createRoom, joinRoom } from '../services/api';
+import { loadPlayerName, savePlayerName } from '../services/storage';
+import type { JoinOrCreateRoomResponse } from '../types/chess';
+import { GAME_TIME_OPTIONS, MOVE_TIMEOUT_OPTIONS } from '../utils/format';
+
+interface LobbyProps {
+  initialRoomCode?: string;
+  onEnterRoom: (data: JoinOrCreateRoomResponse, playerName: string) => void;
+}
+
+type ServerStatus = 'checking' | 'ready' | 'waking';
+
+export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom }) => {
+  const [playerName, setPlayerName] = useState(() => loadPlayerName());
+  const [gameTimeSeconds, setGameTimeSeconds] = useState<number>(600);
+  const [moveTimeoutSeconds, setMoveTimeoutSeconds] = useState<number>(60);
+  const [roomCode, setRoomCode] = useState(() => initialRoomCode.trim().toUpperCase());
+
+  const [serverStatus, setServerStatus] = useState<ServerStatus>('checking');
+  const [submittingAction, setSubmittingAction] = useState<'create' | 'join' | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialRoomCode) {
+      setRoomCode(initialRoomCode.trim().toUpperCase());
+    }
+  }, [initialRoomCode]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const wakeTimer = window.setTimeout(() => {
+      if (!cancelled) {
+        setServerStatus((prev) => (prev === 'checking' ? 'waking' : prev));
+      }
+    }, 2500);
+
+    const pingHealth = async () => {
+      const ok = await checkServerHealth(20000);
+      if (cancelled) return;
+      window.clearTimeout(wakeTimer);
+      if (ok) {
+        setServerStatus('ready');
+      } else {
+        setServerStatus('waking');
+        // Retry once more in background
+        const retryOk = await checkServerHealth(25000);
+        if (!cancelled && retryOk) {
+          setServerStatus('ready');
+        }
+      }
+    };
+
+    void pingHealth();
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(wakeTimer);
+    };
+  }, []);
+
+  const validateName = (): string | null => {
+    const trimmed = playerName.trim();
+    if (!trimmed) {
+      setErrorMessage('Vui lòng nhập tên kỳ thủ trước khi tạo hoặc vào phòng.');
+      return null;
+    }
+    if (trimmed.length > 32) {
+      setErrorMessage('Tên kỳ thủ tối đa 32 ký tự.');
+      return null;
+    }
+    savePlayerName(trimmed);
+    return trimmed;
+  };
+
+  const handleCreateRoom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    const validName = validateName();
+    if (!validName) return;
+
+    setSubmittingAction('create');
+    try {
+      const res = await createRoom(validName, gameTimeSeconds, moveTimeoutSeconds);
+      onEnterRoom(res, validName);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage('Không thể tạo phòng. Vui lòng thử lại.');
+      }
+    } finally {
+      setSubmittingAction(null);
+    }
+  };
+
+  const handleJoinRoom = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    const validName = validateName();
+    if (!validName) return;
+
+    const normalizedCode = roomCode.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(normalizedCode)) {
+      setErrorMessage('Mã phòng phải gồm đúng 6 ký tự chữ hoặc số.');
+      return;
+    }
+
+    setSubmittingAction('join');
+    try {
+      const res = await joinRoom(normalizedCode, validName);
+      onEnterRoom(res, validName);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage('Không thể vào phòng. Vui lòng kiểm tra mã phòng.');
+      }
+    } finally {
+      setSubmittingAction(null);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-8 bg-gradient-to-b from-stone-950 via-stone-950 to-stone-900">
+      <div className="w-full max-w-3xl space-y-6">
+        {/* Header */}
+        <div className="text-center space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-medium">
+            <Users className="w-3.5 h-3.5" />
+            <span>Chơi Cờ Vua Online PvP — Kết nối Chess-iOS &amp; Chess-Web</span>
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-stone-100">
+            Chess-Web Online
+          </h1>
+          <p className="text-sm text-stone-400">
+            Tạo phòng mới hoặc nhập mã phòng 6 ký tự để đấu trực tiếp cùng bạn bè.
+          </p>
+        </div>
+
+        {/* Server status banner */}
+        <div
+          className={`flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-xs sm:text-sm ${
+            serverStatus === 'ready'
+              ? 'bg-emerald-950/30 border-emerald-800/50 text-emerald-300'
+              : 'bg-amber-950/30 border-amber-800/50 text-amber-200'
+          }`}
+        >
+          <div className="flex items-center gap-2.5">
+            {serverStatus === 'ready' ? (
+              <Server className="w-4 h-4 text-emerald-400 shrink-0" />
+            ) : (
+              <Loader2 className="w-4 h-4 text-amber-400 animate-spin shrink-0" />
+            )}
+            <span>
+              {serverStatus === 'ready'
+                ? 'Máy chủ Chess-Server đã sẵn sàng.'
+                : serverStatus === 'waking'
+                  ? 'Máy chủ Render (free-tier) đang khởi động, có thể mất 15–30 giây...'
+                  : 'Đang kiểm tra kết nối máy chủ Chess-Server...'}
+            </span>
+          </div>
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              serverStatus === 'ready' ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'
+            }`}
+          />
+        </div>
+
+        {/* Player Name Input */}
+        <div className="bg-stone-900/90 border border-stone-800 rounded-2xl p-5 shadow-xl">
+          <label htmlFor="player-name" className="block text-sm font-medium text-stone-200 mb-2">
+            Tên kỳ thủ của bạn
+          </label>
+          <input
+            id="player-name"
+            type="text"
+            value={playerName}
+            onChange={(e) => setPlayerName(e.target.value)}
+            maxLength={32}
+            placeholder="Ví dụ: Kỳ thủ A"
+            className="w-full bg-stone-950 border border-stone-700 rounded-xl px-4 py-2.5 text-stone-100 placeholder:text-stone-500 focus:outline-none focus:border-emerald-500 transition"
+          />
+        </div>
+
+        {errorMessage && (
+          <div className="bg-red-950/50 border border-red-700/60 text-red-200 px-4 py-3 rounded-xl text-sm">
+            {errorMessage}
+          </div>
+        )}
+
+        {/* Create & Join Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {/* Create Room */}
+          <form
+            onSubmit={handleCreateRoom}
+            className="bg-stone-900/90 border border-stone-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4"
+          >
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-stone-100 font-semibold text-lg">
+                <PlusCircle className="w-5 h-5 text-emerald-400" />
+                <h2>Tạo phòng mới</h2>
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-stone-400 mb-2">
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>Tổng thời gian mỗi bên</span>
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {GAME_TIME_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setGameTimeSeconds(opt.value)}
+                      className={`px-2.5 py-2 rounded-lg text-xs font-medium border transition cursor-pointer ${
+                        gameTimeSeconds === opt.value
+                          ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
+                          : 'bg-stone-950 border-stone-800 text-stone-300 hover:border-stone-600'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-stone-400 mb-2">
+                  <Timer className="w-3.5 h-3.5" />
+                  <span>Thời gian mỗi nước</span>
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {MOVE_TIMEOUT_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setMoveTimeoutSeconds(opt.value)}
+                      className={`px-2.5 py-2 rounded-lg text-xs font-medium border transition cursor-pointer ${
+                        moveTimeoutSeconds === opt.value
+                          ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
+                          : 'bg-stone-950 border-stone-800 text-stone-300 hover:border-stone-600'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submittingAction !== null}
+              className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-stone-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:cursor-not-allowed"
+            >
+              {submittingAction === 'create' ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Đang tạo phòng...</span>
+                </>
+              ) : (
+                <>
+                  <PlusCircle className="w-4 h-4" />
+                  <span>Tạo phòng (Cầm Trắng)</span>
+                </>
+              )}
+            </button>
+          </form>
+
+          {/* Join Room */}
+          <form
+            onSubmit={handleJoinRoom}
+            className="bg-stone-900/90 border border-stone-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4"
+          >
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-stone-100 font-semibold text-lg">
+                <DoorOpen className="w-5 h-5 text-sky-400" />
+                <h2>Vào phòng bằng mã</h2>
+              </div>
+
+              <div>
+                <label htmlFor="room-code" className="block text-xs font-medium text-stone-400 mb-2">
+                  Mã phòng (6 ký tự)
+                </label>
+                <input
+                  id="room-code"
+                  type="text"
+                  value={roomCode}
+                  onChange={(e) => setRoomCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
+                  maxLength={6}
+                  placeholder="ABCDEF"
+                  className="w-full bg-stone-950 border border-stone-700 rounded-xl px-4 py-3 text-center text-2xl font-mono font-bold tracking-[0.35em] text-stone-100 placeholder:text-stone-600 placeholder:tracking-[0.2em] focus:outline-none focus:border-sky-500 transition uppercase"
+                />
+              </div>
+
+              <p className="text-xs text-stone-400 leading-relaxed">
+                Nhập mã phòng từ người tạo trên <strong className="text-stone-300">Chess-iOS</strong>{' '}
+                hoặc <strong className="text-stone-300">Chess-Web</strong>. Bạn sẽ vào bàn với quân{' '}
+                <strong className="text-stone-300">Đen</strong>.
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submittingAction !== null}
+              className="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:bg-stone-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:cursor-not-allowed"
+            >
+              {submittingAction === 'join' ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Đang vào phòng...</span>
+                </>
+              ) : (
+                <>
+                  <DoorOpen className="w-4 h-4" />
+                  <span>Vào phòng (Cầm Đen)</span>
+                </>
+              )}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+};

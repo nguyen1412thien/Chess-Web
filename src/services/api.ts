@@ -1,4 +1,4 @@
-import type { JoinOrCreateRoomResponse, RoomState } from '../types/chess';
+import type { JoinOrCreateRoomResponse, RoomState, Side } from '../types/chess';
 
 export const API_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') ||
@@ -92,6 +92,7 @@ export async function createRoom(
   playerName: string,
   gameTimeSeconds: number,
   moveTimeoutSeconds: number,
+  side?: Side,
 ): Promise<JoinOrCreateRoomResponse> {
   return requestJson<JoinOrCreateRoomResponse>(`${API_BASE_URL}/rooms`, {
     method: 'POST',
@@ -99,6 +100,7 @@ export async function createRoom(
       playerName: playerName.trim(),
       gameTimeSeconds,
       moveTimeoutSeconds,
+      ...(side ? { side } : {}),
     }),
   });
 }

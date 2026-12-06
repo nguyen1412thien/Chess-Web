@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Clock, DoorOpen, Loader2, PlusCircle, Server, Timer, Users } from 'lucide-react';
 import { ApiError, checkServerHealth, createRoom, joinRoom } from '../services/api';
 import { loadPlayerName, savePlayerName } from '../services/storage';
-import type { JoinOrCreateRoomResponse } from '../types/chess';
+import type { JoinOrCreateRoomResponse, Side } from '../types/chess';
 import { GAME_TIME_OPTIONS, MOVE_TIMEOUT_OPTIONS } from '../utils/format';
 
 interface LobbyProps {
@@ -14,6 +14,7 @@ type ServerStatus = 'checking' | 'ready' | 'waking';
 
 export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom }) => {
   const [playerName, setPlayerName] = useState(() => loadPlayerName());
+  const [preferredSide, setPreferredSide] = useState<Side | 'random'>('white');
   const [gameTimeSeconds, setGameTimeSeconds] = useState<number>(600);
   const [moveTimeoutSeconds, setMoveTimeoutSeconds] = useState<number>(60);
   const [roomCode, setRoomCode] = useState(() => initialRoomCode.trim().toUpperCase());
@@ -81,8 +82,10 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
     if (!validName) return;
 
     setSubmittingAction('create');
+    const resolvedSide: Side =
+      preferredSide === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : preferredSide;
     try {
-      const res = await createRoom(validName, gameTimeSeconds, moveTimeoutSeconds);
+      const res = await createRoom(validName, gameTimeSeconds, moveTimeoutSeconds, resolvedSide);
       onEnterRoom(res, validName);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -204,6 +207,43 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
               </div>
 
               <div>
+                <label className="block text-xs font-medium text-stone-400 mb-2">
+                  Chọn phe của bạn
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { value: 'white', label: 'Trắng' },
+                      { value: 'black', label: 'Đen' },
+                      { value: 'random', label: 'Ngẫu nhiên' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setPreferredSide(opt.value)}
+                      className={`px-2.5 py-2 rounded-lg text-xs font-medium border transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                        preferredSide === opt.value
+                          ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
+                          : 'bg-stone-950 border-stone-800 text-stone-300 hover:border-stone-600'
+                      }`}
+                    >
+                      {opt.value !== 'random' && (
+                        <span
+                          className={`w-2.5 h-2.5 rounded-full border ${
+                            opt.value === 'white'
+                              ? 'bg-stone-100 border-stone-400'
+                              : 'bg-stone-900 border-stone-500'
+                          }`}
+                        />
+                      )}
+                      <span>{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
                 <label className="flex items-center gap-1.5 text-xs font-medium text-stone-400 mb-2">
                   <Clock className="w-3.5 h-3.5" />
                   <span>Tổng thời gian mỗi bên</span>
@@ -263,7 +303,7 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
               ) : (
                 <>
                   <PlusCircle className="w-4 h-4" />
-                  <span>Tạo phòng (Cầm Trắng)</span>
+                  <span>Tạo phòng mới</span>
                 </>
               )}
             </button>
@@ -297,8 +337,8 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
 
               <p className="text-xs text-stone-400 leading-relaxed">
                 Nhập mã phòng từ người tạo trên <strong className="text-stone-300">Chess-iOS</strong>{' '}
-                hoặc <strong className="text-stone-300">Chess-Web</strong>. Bạn sẽ vào bàn với quân{' '}
-                <strong className="text-stone-300">Đen</strong>.
+                hoặc <strong className="text-stone-300">Chess-Web</strong>. Bạn sẽ tự động vào bên{' '}
+                <strong className="text-stone-300">phe còn lại</strong> của phòng.
               </p>
             </div>
 
@@ -315,7 +355,7 @@ export const Lobby: React.FC<LobbyProps> = ({ initialRoomCode = '', onEnterRoom 
               ) : (
                 <>
                   <DoorOpen className="w-4 h-4" />
-                  <span>Vào phòng (Cầm Đen)</span>
+                  <span>Vào phòng</span>
                 </>
               )}
             </button>

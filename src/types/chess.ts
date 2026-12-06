@@ -42,7 +42,7 @@ export interface RoomState {
   id: string;
   code: string;
   status: RoomStatus;
-  whiteName: string;
+  whiteName: string | null;
   blackName: string | null;
   localSide?: Side;
   supportsRematch: boolean;

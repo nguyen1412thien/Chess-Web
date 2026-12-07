@@ -11,6 +11,7 @@ import {
   ScrollText,
   Wifi,
   WifiOff,
+  X,
 } from 'lucide-react';
 import { useChessSocket } from '../hooks/useChessSocket';
 import { postChat, postMove, postRematch, postResign } from '../services/api';
@@ -53,13 +54,13 @@ export const GameRoom: React.FC<GameRoomProps> = ({
   const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null);
   const [showResignConfirm, setShowResignConfirm] = useState(false);
   const [swapSides, setSwapSides] = useState(true);
-  const [mobileTab, setMobileTab] = useState<'moves' | 'chat'>('moves');
+  const [mobileDrawer, setMobileDrawer] = useState<'moves' | 'chat' | null>(null);
   const [unreadChatCount, setUnreadChatCount] = useState(0);
 
   const movesContainerRef = useRef<HTMLDivElement | null>(null);
   const prevLocalSideRef = useRef<Side>(localSide);
-  const mobileTabRef = useRef(mobileTab);
-  mobileTabRef.current = mobileTab;
+  const mobileDrawerRef = useRef(mobileDrawer);
+  mobileDrawerRef.current = mobileDrawer;
 
   const applyRoomSnapshot = useCallback(
     (nextRoom: RoomState) => {
@@ -97,7 +98,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
             }
             return { ...prev, chat: [...prev.chat, incoming] };
           });
-          if (incoming.senderSide !== prevLocalSideRef.current && mobileTabRef.current !== 'chat') {
+          if (incoming.senderSide !== prevLocalSideRef.current && mobileDrawerRef.current !== 'chat') {
             setUnreadChatCount((c) => c + 1);
           }
           break;
@@ -136,14 +137,26 @@ export const GameRoom: React.FC<GameRoomProps> = ({
     if (el) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [room.moves.length]);
+  }, [room.moves.length, mobileDrawer]);
 
-  // Clear unread chat badge when switching to chat tab
+  // Clear unread chat badge when opening chat drawer
   useEffect(() => {
-    if (mobileTab === 'chat') {
+    if (mobileDrawer === 'chat') {
       setUnreadChatCount(0);
     }
-  }, [mobileTab]);
+  }, [mobileDrawer]);
+
+  // Close mobile drawer on Escape
+  useEffect(() => {
+    if (!mobileDrawer) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileDrawer(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileDrawer]);
 
   // Auto-dismiss transient error after 4s
   useEffect(() => {
@@ -379,7 +392,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
   const outcomeInfo = room.outcome ? formatOutcome(room.outcome, localSide) : null;
 
   return (
-    <div className="h-[100dvh] lg:h-auto lg:min-h-screen overflow-hidden lg:overflow-visible bg-[#F5F7FA] text-slate-900 flex flex-col">
+    <div className="min-h-[100dvh] lg:min-h-screen bg-[#F5F7FA] text-slate-900 flex flex-col">
       {/* Top Info Bar */}
       <header className="border-b border-slate-200 bg-white/90 backdrop-blur-md shrink-0 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-2.5 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-2">
@@ -484,6 +497,41 @@ export const GameRoom: React.FC<GameRoomProps> = ({
 
           {renderPlayerBar(bottomSide)}
 
+          {/* Mobile Quick Action Bar: Biên bản & Chat Bottom Sheet triggers */}
+          <div className="grid grid-cols-2 gap-2 pt-1 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileDrawer((prev) => (prev === 'moves' ? null : 'moves'))}
+              aria-expanded={mobileDrawer === 'moves'}
+              className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                mobileDrawer === 'moves'
+                  ? 'bg-[#007AFF] text-white border-[#007AFF] shadow-sm'
+                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+              }`}
+            >
+              <ScrollText className="w-4 h-4" />
+              <span>Biên bản ({room.moves.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileDrawer((prev) => (prev === 'chat' ? null : 'chat'))}
+              aria-expanded={mobileDrawer === 'chat'}
+              className={`relative min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                mobileDrawer === 'chat'
+                  ? 'bg-[#007AFF] text-white border-[#007AFF] shadow-sm'
+                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200'
+              }`}
+            >
+              <MessageSquare className="w-4 h-4" />
+              <span>Chat ({room.chat.length})</span>
+              {unreadChatCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold leading-none">
+                  {unreadChatCount}
+                </span>
+              )}
+            </button>
+          </div>
+
           {/* Game Controls & Finished Banner */}
           {room.status === 'playing' && (
             <div className="flex items-center justify-between pt-1">
@@ -586,56 +634,87 @@ export const GameRoom: React.FC<GameRoomProps> = ({
           )}
         </div>
 
-        {/* Right Column: Moves + Chat */}
-        <div className="w-full max-w-[560px] lg:max-w-none mx-auto bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(15,23,42,0.04)] flex flex-col flex-1 min-h-0 lg:flex-none lg:h-[620px]">
-          {/* Mobile Tab Switcher */}
-          <div className="grid grid-cols-2 border-b border-slate-200 lg:hidden bg-slate-50">
-            <button
-              type="button"
-              onClick={() => setMobileTab('moves')}
-              className={`py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition cursor-pointer ${
-                mobileTab === 'moves'
-                  ? 'border-[#007AFF] text-[#007AFF] bg-white'
-                  : 'border-transparent text-slate-500'
-              }`}
-            >
-              <ScrollText className="w-3.5 h-3.5" />
-              <span>Nước đi ({room.moves.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileTab('chat')}
-              className={`py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition cursor-pointer ${
-                mobileTab === 'chat'
-                  ? 'border-[#007AFF] text-[#007AFF] bg-white'
-                  : 'border-transparent text-slate-500'
-              }`}
-            >
-              <MessageSquare className="w-3.5 h-3.5" />
-              <span>Chat</span>
-              {unreadChatCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-[#007AFF] text-white text-[10px] font-bold">
-                  {unreadChatCount}
-                </span>
-              )}
-            </button>
+        {/* Mobile Bottom Sheet Backdrop */}
+        {mobileDrawer !== null && (
+          <div
+            className="fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-[1px] lg:hidden"
+            onClick={() => setMobileDrawer(null)}
+            aria-hidden="true"
+          />
+        )}
+
+        {/* Right Column: Desktop Side Panel / Mobile Bottom Sheet Drawer */}
+        <aside
+          aria-label={mobileDrawer === 'chat' ? 'Chat trong phòng' : 'Biên bản nước đi'}
+          className={`bg-white border border-slate-200/90 overflow-hidden flex-col lg:flex lg:w-full lg:max-w-none lg:h-[620px] lg:rounded-2xl lg:shadow-[0_4px_20px_rgba(15,23,42,0.04)] ${
+            mobileDrawer !== null
+              ? 'flex fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[560px] h-[75dvh] max-h-[75dvh] rounded-t-2xl shadow-[0_-12px_36px_rgba(15,23,42,0.22)] overscroll-contain lg:static lg:z-auto lg:max-h-none'
+              : 'hidden'
+          }`}
+        >
+          {/* Mobile Bottom Sheet Header (Handle + Tabs + Close) */}
+          <div className="lg:hidden border-b border-slate-200 bg-slate-50 shrink-0">
+            <div className="pt-2 pb-1 flex justify-center">
+              <span className="w-10 h-1 rounded-full bg-slate-300" aria-hidden="true" />
+            </div>
+            <div className="flex items-center px-2">
+              <div className="grid grid-cols-2 flex-1">
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawer('moves')}
+                  className={`py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition cursor-pointer ${
+                    mobileDrawer === 'moves'
+                      ? 'border-[#007AFF] text-[#007AFF] bg-white rounded-t-lg'
+                      : 'border-transparent text-slate-500'
+                  }`}
+                >
+                  <ScrollText className="w-3.5 h-3.5" />
+                  <span>Biên bản ({room.moves.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawer('chat')}
+                  className={`py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition cursor-pointer ${
+                    mobileDrawer === 'chat'
+                      ? 'border-[#007AFF] text-[#007AFF] bg-white rounded-t-lg'
+                      : 'border-transparent text-slate-500'
+                  }`}
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>Chat</span>
+                  {unreadChatCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold leading-none">
+                      {unreadChatCount}
+                    </span>
+                  )}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileDrawer(null)}
+                aria-label="Đóng bảng"
+                className="ml-1 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           {/* Desktop split: top Moves, bottom Chat */}
           <div
-            className={`flex-col border-b border-slate-200 lg:h-[44%] ${
-              mobileTab === 'moves' ? 'flex flex-1 lg:flex-none' : 'hidden lg:flex'
+            className={`flex-col border-b border-slate-200 lg:h-[44%] min-h-0 ${
+              mobileDrawer === 'moves' ? 'flex flex-1 lg:flex-none' : 'hidden lg:flex'
             }`}
           >
             <div className="hidden lg:flex items-center justify-between px-4 py-2.5 border-b border-slate-200 bg-slate-50">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                 <ScrollText className="w-3.5 h-3.5 text-[#007AFF]" />
-                <span>Lịch sử nước đi</span>
+                <span>Biên bản nước đi</span>
               </div>
               <span className="text-[11px] text-slate-400">{room.moves.length} nước</span>
             </div>
 
-            <div ref={movesContainerRef} className="flex-1 overflow-y-auto px-3 py-2 bg-white">
+            <div ref={movesContainerRef} className="flex-1 overflow-y-auto overscroll-contain px-3 py-2 bg-white pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pb-2">
               {movePairs.length === 0 ? (
                 <div className="h-full flex items-center justify-center text-xs text-slate-400">
                   Chưa có nước đi nào.
@@ -659,7 +738,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
 
           <div
             className={`flex-col flex-1 min-h-0 ${
-              mobileTab === 'chat' ? 'flex' : 'hidden lg:flex'
+              mobileDrawer === 'chat' ? 'flex' : 'hidden lg:flex'
             }`}
           >
             <div className="hidden lg:flex items-center gap-1.5 px-4 py-2.5 border-b border-slate-200 bg-slate-50">
@@ -671,11 +750,12 @@ export const GameRoom: React.FC<GameRoomProps> = ({
                 messages={room.chat}
                 localSide={localSide}
                 disabled={wsStatus === 'disconnected'}
+                isVisible={mobileDrawer === 'chat'}
                 onSendMessage={handleSendChat}
               />
             </div>
           </div>
-        </div>
+        </aside>
       </main>
 
       {/* Resign Confirmation Modal */}

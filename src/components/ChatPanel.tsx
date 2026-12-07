@@ -7,6 +7,7 @@ interface ChatPanelProps {
   messages: ChatMessage[];
   localSide?: Side;
   disabled?: boolean;
+  isVisible?: boolean;
   onSendMessage: (text: string) => void;
 }
 
@@ -14,17 +15,19 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   messages,
   localSide,
   disabled = false,
+  isVisible = true,
   onSendMessage,
 }) => {
   const [draft, setDraft] = useState('');
   const listContainerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (!isVisible) return;
     const el = listContainerRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [messages.length]);
+  }, [messages.length, isVisible]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,7 +84,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
 
       <form
         onSubmit={handleSubmit}
-        className="border-t border-slate-200 p-2.5 flex items-center gap-2 bg-slate-50"
+        className="border-t border-slate-200 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] lg:pb-2.5 flex items-center gap-2 bg-slate-50"
       >
         <input
           type="text"

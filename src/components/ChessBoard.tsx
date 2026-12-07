@@ -10,6 +10,7 @@ interface ChessBoardProps {
   canMove: boolean;
   inCheck: boolean;
   lastMove?: { from: string; to: string } | null;
+  countdownSeconds?: number | null;
   onMove: (uci: string) => void;
 }
 
@@ -32,6 +33,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   canMove,
   inCheck,
   lastMove,
+  countdownSeconds,
   onMove,
 }) => {
   const boardRef = useRef<HTMLDivElement | null>(null);
@@ -323,6 +325,25 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
           }),
         )}
       </div>
+
+      {/* Synchronized Countdown Overlay */}
+      {countdownSeconds != null && countdownSeconds > 0 && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+          <div
+            key={countdownSeconds}
+            className="w-[11.5%] h-[11.5%] aspect-square rounded-full flex items-center justify-center bg-slate-900/85 text-white border-2 border-white/85 shadow-xl backdrop-blur-xs"
+          >
+            <span
+              className="font-extrabold tabular-nums leading-none"
+              style={{
+                fontSize: boardRef.current ? Math.round(boardRef.current.clientWidth * 0.068) : 24,
+              }}
+            >
+              {countdownSeconds}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Floating dragged piece */}
       {dragState && dragState.moved && (

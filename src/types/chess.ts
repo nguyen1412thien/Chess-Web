@@ -1,6 +1,6 @@
 export type Side = 'white' | 'black';
 
-export type RoomStatus = 'waiting' | 'playing' | 'finished';
+export type RoomStatus = 'waiting' | 'countdown' | 'playing' | 'finished';
 
 export type OutcomeType =
   | 'checkmate'
@@ -58,6 +58,8 @@ export interface RoomState {
   blackRemainingSeconds: number | null;
   moveRemainingSeconds: number | null;
   turnStartedAtMs: number | null;
+  countdownEndsAtMs?: number | null;
+  countdownRemainingSeconds?: number | null;
   serverTimeMs: number;
   chat: ChatMessage[];
 }
@@ -82,6 +84,7 @@ export type ServerWsMessage =
   | { type: 'move_made'; move: RoomMove; room: RoomState }
   | { type: 'game_over'; outcome: GameOutcome; room: RoomState }
   | { type: 'rematch_updated'; rematch: RematchOffer | null; room: RoomState }
+  | { type: 'countdown_finished'; room: RoomState }
   | { type: 'chat_message'; message: ChatMessage }
   | { type: 'pong'; serverTimeMs: number }
   | { type: 'error'; code: string; message: string };

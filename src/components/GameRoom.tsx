@@ -83,7 +83,8 @@ export const GameRoom: React.FC<GameRoomProps> = ({
         case 'player_joined':
         case 'move_made':
         case 'game_over':
-        case 'rematch_updated': {
+        case 'rematch_updated':
+        case 'countdown_finished': {
           setWsError(null);
           applyRoomSnapshot(msg.room);
           break;
@@ -120,13 +121,14 @@ export const GameRoom: React.FC<GameRoomProps> = ({
     onMessage: handleWsMessage,
   });
 
-  // Live clock tick during active play
+  // Live clock tick during active play or countdown
   useEffect(() => {
-    if (room.status !== 'playing') return;
+    if (room.status !== 'playing' && room.status !== 'countdown') return;
     setNowMs(Date.now());
-    const id = window.setInterval(() => setNowMs(Date.now()), 250);
+    const intervalMs = room.status === 'countdown' ? 100 : 250;
+    const id = window.setInterval(() => setNowMs(Date.now()), intervalMs);
     return () => window.clearInterval(id);
-  }, [room.status, room.turnStartedAtMs]);
+  }, [room.status, room.turnStartedAtMs, room.countdownEndsAtMs]);
 
   // Auto-scroll moves list internally (never scroll outer page)
   useEffect(() => {
@@ -199,6 +201,13 @@ export const GameRoom: React.FC<GameRoomProps> = ({
     }
     return pairs;
   }, [room.moves]);
+
+  const countdownSeconds = useMemo(() => {
+    if (room.status !== 'countdown' || !room.countdownEndsAtMs) return null;
+    const remainingMs = room.countdownEndsAtMs - (nowMs + serverOffsetMs);
+    if (remainingMs <= 0) return null;
+    return Math.min(5, Math.ceil(remainingMs / 1000));
+  }, [room.status, room.countdownEndsAtMs, nowMs, serverOffsetMs]);
 
   const canMove = room.status === 'playing' && room.turn === localSide;
 
@@ -468,6 +477,7 @@ export const GameRoom: React.FC<GameRoomProps> = ({
               canMove={canMove}
               inCheck={room.inCheck}
               lastMove={lastMove}
+              countdownSeconds={countdownSeconds}
               onMove={handleMove}
             />
           </div>
